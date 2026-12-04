@@ -137,7 +137,11 @@ if [ -n "$APP" ]; then
       chunks=$(for j in $entry; do curl -s -m 30 "$APP/$j" | grep -o 'assets/[A-Za-z0-9_.-]*\.js'; done | sed 's#^#/#' | sort -u)
       found=""
       for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -q "$REF" && { found=1; break; }; done
-      [ -n "$found" ] && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
+      if [ -n "$found" ]; then pass "Website is connected to Gramwell's Supabase"
+      else
+        other=$(for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -o 'https://[a-z0-9]*\.supabase\.co' ; done | sort -u | paste -sd ' ' -)
+        fail "Website isn't connected to Gramwell's Supabase" "Scripts checked: $(echo $entry $chunks | wc -w). Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production, then redeploy"
+      fi
     fi
   else
     hops=$(curl -sIL -m 30 "$APP/" 2>&1 | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: //' | paste -sd ' ' -)
