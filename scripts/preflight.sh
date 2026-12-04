@@ -77,7 +77,7 @@ if has SUPABASE_URL && has SUPABASE_ANON_KEY; then
   ANON=(-H "apikey: $SUPABASE_ANON_KEY")
   if [ -n "$SERVICE" ]; then
     for t in records shared_records subscriptions ai_usage; do
-      c=$(code "$URL/rest/v1/$t?select=user_id&limit=1" -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE")
+      c=$(code "$URL/rest/v1/$t?select=*&limit=1" -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE")
       if [ "$c" = 200 ]; then pass "Table $t exists"
       elif grep -q 'permission denied' /tmp/body; then fail "Table $t exists but the API can't use it" "Run the Deploy Supabase workflow (applies the grants migration)"
       else fail "Table $t is missing (HTTP $c)" "Run the Deploy Supabase workflow"; fi
