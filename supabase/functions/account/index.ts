@@ -1,0 +1,24 @@
+// Deletes the signed-in person's account and everything tied to it (both app stores require this).
+// Their logs, targets, weigh-ins, wearable links and usage go with it. Foods and recipes they
+// shared with a household stay with the household.
+import { admin, userFromRequest } from '../_shared/pro.ts'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
+  const user = await userFromRequest(req)
+  if (!user) return json({ error: 'Please sign in again.' }, 401)
+  const { action } = (await req.json().catch(() => ({}))) as { action?: string }
+  if (action !== 'delete') return json({ error: 'Unknown action' }, 400)
+
+  const { error } = await admin.auth.admin.deleteUser(user.id)
+  if (error) return json({ error: error.message }, 500)
+  return json({ ok: true })
+})

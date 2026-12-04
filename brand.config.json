@@ -1,0 +1,11 @@
+{
+  "_comment": "Change the app's name here, then run `npm run android:sync`. appId is permanent once the app is on Google Play, so settle it before the first upload.",
+  "name": "Gramwell",
+  "proName": "Gramwell Pro",
+  "tagline": "Hit your protein on plants, every day.",
+  "appId": "app.gramwell",
+  "webUrl": "https://gramwell.app",
+  "privacyUrl": "https://gramwell.app/privacy.html",
+  "termsUrl": "https://gramwell.app/terms.html",
+  "supportEmail": ""
+}

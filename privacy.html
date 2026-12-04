@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>Privacy policy · %APP_NAME%</title>
+    <style>
+      :root { --bg: #f6f4ef; --ink: #1a1a17; --ink-2: #67645c; --accent: #2f5d50; color-scheme: light dark; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #11110f; --ink: #f2efe8; --ink-2: #a9a59b; --accent: #86bba5; } }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+      main { max-width: 680px; margin: 0 auto; padding: 40px 20px 80px; }
+      h1 { font-family: Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.2; margin: 0 0 6px; }
+      h2 { font-size: 18px; margin: 32px 0 6px; }
+      .muted { color: var(--ink-2); }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy policy</h1>
+      <p class="muted">%APP_NAME% · Last updated December 2, 2026</p>
+      <p>%APP_NAME% is a macro tracker. This page explains what it stores, where, and who it's shared with.</p>
+      <h2>What we store</h2>
+      <p>If you create an account: your email address and password (handled by Supabase Auth), and the things you log so they sync between your devices. That means foods, recipes, meal logs, presets, daily targets, food preferences, weigh-ins and calories burned. If you connect Oura, we store the connection so we can read your daily activity calories.</p>
+      <p>Without an account, everything stays on your device.</p>
+      <h2>Where it's stored</h2>
+      <p>Synced data is stored with Supabase, our database provider, and protected so only you can read your own records. Foods and recipes you add to a household are shared with that household's members. Logs, targets, weigh-ins and preferences are never shared.</p>
+      <h2>AI features (%PRO_NAME%)</h2>
+      <p>The AI features are powered by Claude, made by Anthropic. Nothing is sent to Anthropic until you agree in the app and then use a feature. When you do, we send only what that feature needs: the photo you take of a meal or nutrition label, a recipe link or text you import, or, for macro ideas and the coach, today's totals and log, your targets, foods you log often, your food preferences and the questions you ask the coach. Coach conversations are kept on your device, not on our servers. Your email and account details are not sent. Anthropic processes the request to return a result and does not use it to train its models. Photos are not stored by %APP_NAME% after the estimate is returned. You can turn AI off in Settings at any time.</p>
+      <h2>Purchases</h2>
+      <p>Subscriptions are processed by Google Play. We use RevenueCat to check whether your subscription is active, identified by a random account id, not your name or email. We never see your payment details.</p>
+      <h2>Packaged food data</h2>
+      <p>Barcode lookups and product searches are sent to Open Food Facts. They include the barcode or search text only.</p>
+      <h2>What we don't do</h2>
+      <p>We don't sell your data, show ads, or use third-party analytics or tracking.</p>
+      <h2>Deleting your data</h2>
+      <p>In the app, go to Settings and tap <b>Delete account</b>. This deletes your account and all your synced personal data straight away. See <a href="/delete-account.html">how to delete your account</a> for other options.</p>
+      <h2>Health information</h2>
+      <p>%APP_NAME% is not a medical device. Nutrition numbers, especially AI estimates, are approximate and are not medical advice.</p>
+      <h2>Contact</h2>
+      <p>Questions: %SUPPORT_EMAIL%.</p>
+    </main>
+  </body>
+</html>

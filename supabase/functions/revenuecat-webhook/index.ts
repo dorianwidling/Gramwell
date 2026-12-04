@@ -1,0 +1,50 @@
+// RevenueCat calls this whenever a subscription starts, renews, changes or ends.
+// It keeps the `subscriptions` table current, which is what the AI functions check.
+// Set up in RevenueCat: Integrations → Webhooks, URL .../functions/v1/revenuecat-webhook,
+// Authorization header = the REVENUECAT_WEBHOOK_AUTH secret.
+import { ENTITLEMENT, refreshFromRevenueCat, storeEntitlement } from '../_shared/pro.ts'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+Deno.serve(async (req) => {
+  const expected = Deno.env.get('REVENUECAT_WEBHOOK_AUTH')
+  if (!expected || req.headers.get('Authorization') !== expected) return new Response('unauthorized', { status: 401 })
+
+  const { event } = (await req.json()) as {
+    event?: {
+      type: string
+      app_user_id?: string
+      original_app_user_id?: string
+      aliases?: string[]
+      transferred_to?: string[]
+      entitlement_ids?: string[] | null
+      product_id?: string
+      expiration_at_ms?: number | null
+    }
+  }
+  if (!event) return new Response('no event', { status: 400 })
+  if (event.type === 'TEST') return new Response('ok')
+
+  // Only our Supabase user ids are real people; ignore RevenueCat's anonymous ids.
+  const ids = new Set([event.app_user_id, event.original_app_user_id, ...(event.aliases ?? []), ...(event.transferred_to ?? [])].filter((x): x is string => !!x && UUID.test(x)))
+
+  try {
+    for (const id of ids) {
+      // Ask RevenueCat for the full picture when we can; it handles every event type correctly.
+      if (await refreshFromRevenueCat(id)) continue
+      if (Deno.env.get('REVENUECAT_SECRET_KEY')) {
+        // RevenueCat says no active Pro: record it as ended.
+        await storeEntitlement(id, new Date(), event.product_id)
+        continue
+      }
+      // Fallback without an API key: trust the event itself.
+      if (event.entitlement_ids && !event.entitlement_ids.includes(ENTITLEMENT)) continue
+      const expires = event.expiration_at_ms ? new Date(event.expiration_at_ms) : null
+      await storeEntitlement(id, event.type === 'EXPIRATION' ? new Date() : expires, event.product_id)
+    }
+    return new Response('ok')
+  } catch (e) {
+    console.error(e)
+    return new Response('error', { status: 500 }) // RevenueCat retries
+  }
+})
