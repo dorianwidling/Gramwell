@@ -133,11 +133,16 @@ if [ -n "$APP" ]; then
     pass "$APP serves Gramwell"
     if has SUPABASE_PROJECT_REF; then
       # The entry script and the chunks it loads; the Supabase URL is baked into one of them at build time.
+      # Follow redirects (-L): gramwell.app may redirect to its canonical host.
       entry=$(grep -o 'assets/[^"]*\.js' /tmp/body | sort -u)
-      chunks=$(for j in $entry; do curl -s -m 30 "$APP/$j" | grep -o 'assets/[A-Za-z0-9_.-]*\.js'; done | sed 's#^#/#' | sort -u)
-      found=""
-      for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -q "$REF" && { found=1; break; }; done
-      [ -n "$found" ] && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
+      js=""
+      for j in $entry; do js+=$(curl -sL -m 30 "$APP/$j"); done
+      for j in $(printf '%s' "$js" | grep -o 'assets/[A-Za-z0-9_.-]*\.js' | sort -u); do js+=$(curl -sL -m 30 "$APP/$j"); done
+      if [[ "$js" == *"$REF"* ]]; then pass "Website is connected to Gramwell's Supabase"
+      else
+        other=$(printf '%s' "$js" | grep -o 'https://[a-z0-9]*\.supabase\.co' | sort -u | paste -sd ' ' -)
+        fail "Website isn't connected to Gramwell's Supabase" "Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production (not the Secret type), then redeploy"
+      fi
     fi
   else
     hops=$(curl -sIL -m 30 "$APP/" 2>&1 | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: //' | paste -sd ' ' -)
