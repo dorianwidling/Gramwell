@@ -77,7 +77,7 @@ if has SUPABASE_URL && has SUPABASE_ANON_KEY; then
   ANON=(-H "apikey: $SUPABASE_ANON_KEY")
   if [ -n "$SERVICE" ]; then
     for t in records shared_records subscriptions ai_usage; do
-      c=$(code "$URL/rest/v1/$t?select=user_id&limit=1" -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE")
+      c=$(code "$URL/rest/v1/$t?select=*&limit=1" -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE")
       if [ "$c" = 200 ]; then pass "Table $t exists"
       elif grep -q 'permission denied' /tmp/body; then fail "Table $t exists but the API can't use it" "Run the Deploy Supabase workflow (applies the grants migration)"
       else fail "Table $t is missing (HTTP $c)" "Run the Deploy Supabase workflow"; fi
@@ -131,12 +131,18 @@ if [ -n "$APP" ]; then
   c=$(code -L "$APP/")
   if [ "$c" = 200 ] && grep -q '<title>Gramwell' /tmp/body; then
     pass "$APP serves Gramwell"
-    js=$(grep -o 'assets/index-[^"]*\.js' /tmp/body | head -1)
-    if [ -n "$js" ] && has SUPABASE_PROJECT_REF; then
-      curl -s -m 30 "$APP/$js" | grep -q "$REF" && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
+    if has SUPABASE_PROJECT_REF; then
+      # The entry script and the chunks it loads; the Supabase URL is baked into one of them at build time.
+      entry=$(grep -o 'assets/[^"]*\.js' /tmp/body | sort -u)
+      chunks=$(for j in $entry; do curl -s -m 30 "$APP/$j" | grep -o 'assets/[A-Za-z0-9_.-]*\.js'; done | sed 's#^#/#' | sort -u)
+      found=""
+      for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -q "$REF" && { found=1; break; }; done
+      [ -n "$found" ] && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
     fi
   else
-    fail "$APP doesn't serve Gramwell yet (HTTP $c)" "Vercel → Settings → Domains, and check the DNS records at your registrar"
+    hops=$(curl -sIL -m 30 "$APP/" 2>&1 | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: //' | paste -sd ' ' -)
+    err=$(curl -sSL -o /dev/null -m 30 "$APP/" 2>&1 | head -c 160)
+    fail "$APP doesn't serve Gramwell yet (HTTP $c)" "Redirects: ${hops:-none}. ${err:+Error: $err. }Vercel → Settings → Domains, and check the DNS records at your registrar"
   fi
   for p in privacy.html terms.html delete-account.html; do
     c=$(code -L "$APP/$p")
