@@ -7,5 +7,13 @@
   "webUrl": "https://gramwell.app",
   "privacyUrl": "https://gramwell.app/privacy.html",
   "termsUrl": "https://gramwell.app/terms.html",
-  "supportEmail": ""
+  "supportEmail": "",
+  "socialProof": "Built for vegans and vegetarians who want their protein sorted, without the guesswork.",
+  "displayPrices": {
+    "currency": "USD",
+    "monthly": 7.99,
+    "annual": 49.99,
+    "trialDays": 7
+  },
+  "googleWebClientId": "789091632511-9a3ff6jjmn3pglkgu9365n8svvmk4c99.apps.googleusercontent.com"
 }

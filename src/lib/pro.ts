@@ -76,7 +76,14 @@ function applyStore(info: CustomerInfo) {
 }
 
 export async function getPackages(): Promise<PurchasesPackage[]> {
-  if (!purchasesAvailable() || !rcUser) return []
+  if (!purchasesAvailable()) return []
+  if (!rcUser) {
+    // Just signed up: make sure the store knows who is buying before showing plans.
+    const sb = await getSupabase()
+    const uid = sb ? (await sb.auth.getSession()).data.session?.user.id : undefined
+    if (uid) await rcFor(uid)
+  }
+  if (!rcUser) return []
   const o = await Purchases.getOfferings()
   return o.current?.availablePackages ?? []
 }

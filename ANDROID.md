@@ -1,15 +1,10 @@
-# Gramwell for Android, free and Pro
+# Gramwell for Android
 
 The Android app is the same React app wrapped with Capacitor (`android/`). Google Play billing goes through RevenueCat. The server is what actually enforces Pro.
 
-## How free and Pro work
+## How the subscription works
 
-| | Free | Pro |
-|---|---|---|
-| Logging by weight, plant food database, protein score, barcode scan, presets, own recipes, Trends | ✓ | ✓ |
-| 11 starter Gramwell recipes | ✓ | ✓ |
-| All 32 Gramwell recipes, protein gap closer, complete-protein check | | ✓ |
-| Coach, meal photo estimates, nutrition label scanning, AI recipe import | | ✓ |
+Gramwell has a hard paywall: new users go through onboarding, create an account, and then need a trial or subscription to use the app (`src/App.tsx`, `src/components/HardPaywall.tsx`). Yearly is $49.99 with a 7-day free trial, monthly is $7.99.
 
 - **Server gate:** every AI feature, the coach included, goes through `supabase/functions/import-recipe`, which checks `subscriptions` before every Claude call and returns `402 pro_required` otherwise. It also enforces daily limits (`_shared/pro.ts` → `DAILY_LIMITS`), counted in `ai_usage`.
 - **Where Pro comes from:** the `revenuecat-webhook` function writes `subscriptions` when someone buys, renews or lapses. If a purchase is only seconds old, the AI function asks RevenueCat directly.
@@ -33,7 +28,7 @@ Edit `brand.config.json` (`name`, `proName`, `tagline`), then `npm run android:s
    base64 -i upload.jks | pbcopy
    ```
    Store `upload.jks` and its passwords somewhere safe. In GitHub → gramwell → Settings → Secrets and variables → Actions, add the secrets `ANDROID_KEYSTORE_BASE64` (paste), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`) and `ANDROID_KEY_PASSWORD`. The **Android build** workflow then produces `play-store-bundle` (`.aab`) to upload. Turn on Play App Signing when asked.
-4. **Subscriptions in Play Console** (Monetize → Subscriptions): create `pro_monthly` at $5.99 and `pro_annual` at $39.99, the annual one with a 7-day free trial offer. Products only show up after the first bundle is uploaded to a testing track.
+4. **Subscriptions in Play Console** (Monetize → Subscriptions): create `pro_monthly` at $7.99 and `pro_annual` at $49.99, the annual one with a 7-day free trial offer. Products only show up after the first bundle is uploaded to a testing track.
 5. **RevenueCat** (free until $2.5k a month): https://app.revenuecat.com
    - Create a project and add a Google Play app with the same package name. Follow their guide to connect a Google Cloud service account.
    - Create an entitlement called exactly `pro`, attach both products, and put them in the default offering as Monthly and Annual packages.
@@ -51,3 +46,20 @@ Every push builds a test APK. In GitHub → Actions → **Android build** → th
 ## Building locally (optional)
 
 Install Android Studio and Node 24, then `npm ci && npm run android:sync && npm run android:open`.
+
+## Google sign-in
+
+"Continue with Google" shows on the sign-up and sign-in screens once `googleWebClientId` is set in `brand.config.json`.
+
+- **Android** uses Google's own account picker (Credential Manager, via `@capgo/capacitor-social-login`) and hands the ID token to Supabase (`src/lib/googleAuth.ts`). No browser opens.
+- **Web** uses Supabase's Google redirect. When they come back, the plan they built is saved (`finishOnboarding` in `src/App.tsx`).
+
+Google Cloud needs one **Web** OAuth client (its ID goes in `brand.config.json` and, with its secret, in Supabase) and one **Android** OAuth client per signing key, all with package name `app.gramwell`:
+
+| Key | SHA-1 | Where it comes from |
+|---|---|---|
+| Debug (test APKs from GitHub or your machine) | `E9:04:52:F2:B0:D3:32:9F:C4:6F:B2:B3:D7:A3:30:63:4D:26:2D:15` | `android/app/gramwell-debug.keystore`, committed so the SHA-1 never changes |
+| Upload key | printed in the **Android build** run summary | your `upload.jks` |
+| Play App Signing | Play Console → Test and release → App integrity → App signing | Google re-signs Play Store installs with this one |
+
+If sign-in fails with `[28444] Developer console is not set up correctly`, the SHA-1 or package name of the installed build isn't registered yet.
