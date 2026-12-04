@@ -136,7 +136,9 @@ if [ -n "$APP" ]; then
       curl -s -m 30 "$APP/$js" | grep -q "$REF" && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
     fi
   else
-    fail "$APP doesn't serve Gramwell yet (HTTP $c)" "Vercel → Settings → Domains, and check the DNS records at your registrar"
+    hops=$(curl -sIL -m 30 "$APP/" 2>&1 | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: //' | paste -sd ' ' -)
+    err=$(curl -sSL -o /dev/null -m 30 "$APP/" 2>&1 | head -c 160)
+    fail "$APP doesn't serve Gramwell yet (HTTP $c)" "Redirects: ${hops:-none}. ${err:+Error: $err. }Vercel → Settings → Domains, and check the DNS records at your registrar"
   fi
   for p in privacy.html terms.html delete-account.html; do
     c=$(code -L "$APP/$p")
