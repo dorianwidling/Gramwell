@@ -10,7 +10,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 - [ ] 🤖 gramwell.app serves the app, connected to Gramwell's Supabase
 - [ ] 🤖 privacy, terms and delete-account pages are live
 - [ ] 🤖 Sign-up, sync, the Pro paywall and the coach work end to end
-- [ ] 🤖⚠️ Custom email sender (SMTP) in Supabase → Authentication → Emails. Supabase's built-in sender only allows a few emails an hour, which breaks sign-up confirmation at launch. Resend or Postmark both have free tiers.
+- [ ] 🤖⚠️ Custom email sender (SMTP) in Supabase → Authentication → Emails. Supabase's built-in sender only allows a few emails an hour, which breaks sign-up confirmation at launch. Better for conversion: turn off **Confirm email** (Authentication → Sign In / Providers → Email) so new users go straight from their plan to the paywall. Resend or Postmark both have free tiers.
 - [ ] Anthropic console → Limits: set a monthly spend limit you're comfortable with, and turn on usage alerts.
 - [ ] Supabase project is on a paid plan (or you accept that free projects pause after a week without activity).
 
@@ -32,7 +32,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 - [ ] Closed test with at least 12 testers for 14 days (new personal accounts only), then apply for production.
 
 ## 4. Payments
-- [ ] Play Console → Monetize → Subscriptions: `pro_monthly` and `pro_annual` (with the 7-day trial), at your final prices.
+- [ ] Play Console → Monetize → Subscriptions: `pro_monthly` at $7.99 and `pro_annual` at $49.99 (with the 7-day trial). If you change them, also update `displayPrices` in `brand.config.json`.
 - [ ] Payments profile and bank account set up in Play Console, and the tax forms done.
 - [ ] RevenueCat: Google Play app connected with a service account, entitlement `pro`, both products in the default offering.
 - [ ] 🤖 `REVENUECAT_ANDROID_KEY` variable, `REVENUECAT_SECRET_KEY` and `REVENUECAT_WEBHOOK_AUTH` secrets, then run Deploy Supabase again.

@@ -11,8 +11,11 @@ import { startSync } from './lib/sync'
 import { setKV } from './lib/db'
 import { backfillDetailNutrients } from './lib/backfill'
 import { APP_NAME } from './lib/brand'
-import { startPro } from './lib/pro'
+import { refreshPro, startPro, usePro } from './lib/pro'
 import { ProSheets } from './components/ProSheets'
+import { HardPaywall } from './components/HardPaywall'
+import { Onboarding, SaveAccount } from './screens/Onboarding'
+import { getOnboarding } from './lib/plan'
 
 const TABS = [
   { id: 'today', label: 'Today', icon: CalendarDays, el: Today },
@@ -36,14 +39,39 @@ function readHash(): TabId {
   return (TABS.find((t) => t.id === h)?.id ?? 'today') as TabId
 }
 
+/**
+ * The gate. Gramwell is subscription-only:
+ * new here -> onboarding (plan + account) -> hard paywall -> the app.
+ * Signed out but onboarded before -> sign in -> paywall or app.
+ */
 export default function App() {
+  const pro = usePro()
+  const [onboarded, setOnboarded] = useState<boolean>()
+  useEffect(() => {
+    void startSync()
+    void startPro()
+    void getOnboarding().then((s) => setOnboarded(s.done))
+  }, [])
+
+  const signedIn = () => {
+    setOnboarded(true)
+    void refreshPro()
+  }
+  let screen
+  if (pro.loading || onboarded === undefined) screen = <div className="splash"><img src="/logo.svg" width={56} height={56} alt="" /></div>
+  else if (pro.pro) screen = <Main />
+  else if (!pro.signedIn) screen = onboarded ? <div className="ob"><SaveAccount onSignedIn={signedIn} title="Welcome back" /></div> : <Onboarding onSignedIn={signedIn} />
+  else screen = <HardPaywall />
+
+  return <ToastProvider>{screen}</ToastProvider>
+}
+
+function Main() {
   const [tab, setTab] = useState<TabId>(readHash)
   useEffect(() => {
     const on = () => setTab(readHash())
     window.addEventListener('hashchange', on)
-    void startSync()
     void backfillDetailNutrients()
-    void startPro()
     return () => window.removeEventListener('hashchange', on)
   }, [])
   const go = (id: TabId) => {
@@ -53,7 +81,7 @@ export default function App() {
   const Screen = TABS.find((t) => t.id === tab)!.el
 
   return (
-    <ToastProvider>
+    <>
       <div className="shell">
         <nav className="sidebar" aria-label="Main">
           <div className="brand">
@@ -78,6 +106,6 @@ export default function App() {
         </nav>
       </div>
       <ProSheets />
-    </ToastProvider>
+    </>
   )
 }

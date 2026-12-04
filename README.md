@@ -14,18 +14,15 @@ Gramwell is its own app, separate from Tare: its own repository, package name (`
 - **Coach** (Pro): ask what to eat, what to limit and how to hit your targets. It sees your targets, today's log and food preferences. General information, not dietary or medical advice.
 - **AI tools** (Pro): meal photo estimates, nutrition label scanning, recipe import from any site.
 
-## Free and Pro
+## Subscription (hard paywall)
 
-| Free | Pro |
-|---|---|
-| Logging, search, barcode scan, presets, Trends | Everything in Free |
-| Plant food database and protein score | Protein gap closer |
-| 11 starter recipes and your own recipes | All 32 Gramwell recipes |
-| Recipe import from sites with structured recipe data | Complete-protein check |
-| | Coach (10 questions a day) |
-| | Meal photos, label scans, AI recipe import |
+Gramwell is subscription-only: $49.99 a year (with a 7-day free trial) or $7.99 a month, set in Google Play.
 
-AI features are checked on the server (`supabase/functions/_shared/pro.ts`). The gap closer, amino check and recipe library run on the device and are gated in the app.
+1. **Onboarding** (`src/screens/Onboarding.tsx`): goal, diet, struggles, wins, body and activity, then a "building your plan" moment and the plan reveal, with the gap closer working on their own numbers. Plan math is in `src/lib/plan.ts`.
+2. **Account**: the plan is saved to their account (goals, diet, first weigh-in).
+3. **Hard paywall** (`src/components/HardPaywall.tsx`): yearly first with per-week prices and the saving against monthly, a trial timeline, restore purchases, terms, privacy and sign out. Nothing else opens without an active trial or subscription. On the web it links to the Play Store and re-checks once they've subscribed.
+
+The gate lives in `src/App.tsx`. The paywall's fallback prices and the welcome screen's social proof line are in `brand.config.json` (`displayPrices`, `socialProof`). AI features are also checked on the server (`supabase/functions/_shared/pro.ts`, coach 10 questions a day); the rest of the gate is in the app.
 
 ## Stack
 

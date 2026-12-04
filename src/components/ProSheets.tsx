@@ -19,9 +19,9 @@ const FEATURES: { id: ProFeature; also?: ProFeature[]; icon: typeof Camera; titl
   { id: 'library', icon: BookOpen, title: 'Every Gramwell recipe', sub: 'The full library of high-protein vegan meals, quick and special.' },
   { id: 'meal', also: ['label', 'recipe', 'suggest'], icon: Camera, title: 'AI tools', sub: 'Meal photo estimates, label scanning and recipe import from any site.' },
 ]
-const PERIOD: Record<string, string> = { P1M: 'month', P1Y: 'year', P1W: 'week', P3M: '3 months', P6M: '6 months' }
+export const PERIOD: Record<string, string> = { P1M: 'month', P1Y: 'year', P1W: 'week', P3M: '3 months', P6M: '6 months' }
 
-function trialDays(pkg: PurchasesPackage): number | null {
+export function trialDays(pkg: PurchasesPackage): number | null {
   const free = pkg.product.defaultOption?.freePhase ?? null
   if (free?.billingPeriod?.iso8601) {
     const m = free.billingPeriod.iso8601.match(/P(\d+)([DW])/)
@@ -98,7 +98,7 @@ function Paywall({ feature }: { feature?: ProFeature }) {
       }
     >
       <div className="col gap-16">
-        <div className="small muted">Tracking in {APP_NAME} is free. Pro is how you hit your protein on plants, every day:</div>
+        <div className="small muted">{PRO_NAME} is how you hit your protein on plants, every day:</div>
         <div className="col gap-12">
           {ordered.map((f) => (
             <div className="row gap-12" key={f.id} style={{ alignItems: 'flex-start' }}>

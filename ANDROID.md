@@ -1,15 +1,10 @@
-# Gramwell for Android, free and Pro
+# Gramwell for Android
 
 The Android app is the same React app wrapped with Capacitor (`android/`). Google Play billing goes through RevenueCat. The server is what actually enforces Pro.
 
-## How free and Pro work
+## How the subscription works
 
-| | Free | Pro |
-|---|---|---|
-| Logging by weight, plant food database, protein score, barcode scan, presets, own recipes, Trends | ✓ | ✓ |
-| 11 starter Gramwell recipes | ✓ | ✓ |
-| All 32 Gramwell recipes, protein gap closer, complete-protein check | | ✓ |
-| Coach, meal photo estimates, nutrition label scanning, AI recipe import | | ✓ |
+Gramwell has a hard paywall: new users go through onboarding, create an account, and then need a trial or subscription to use the app (`src/App.tsx`, `src/components/HardPaywall.tsx`). Yearly is $49.99 with a 7-day free trial, monthly is $7.99.
 
 - **Server gate:** every AI feature, the coach included, goes through `supabase/functions/import-recipe`, which checks `subscriptions` before every Claude call and returns `402 pro_required` otherwise. It also enforces daily limits (`_shared/pro.ts` → `DAILY_LIMITS`), counted in `ai_usage`.
 - **Where Pro comes from:** the `revenuecat-webhook` function writes `subscriptions` when someone buys, renews or lapses. If a purchase is only seconds old, the AI function asks RevenueCat directly.
@@ -33,7 +28,7 @@ Edit `brand.config.json` (`name`, `proName`, `tagline`), then `npm run android:s
    base64 -i upload.jks | pbcopy
    ```
    Store `upload.jks` and its passwords somewhere safe. In GitHub → gramwell → Settings → Secrets and variables → Actions, add the secrets `ANDROID_KEYSTORE_BASE64` (paste), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`) and `ANDROID_KEY_PASSWORD`. The **Android build** workflow then produces `play-store-bundle` (`.aab`) to upload. Turn on Play App Signing when asked.
-4. **Subscriptions in Play Console** (Monetize → Subscriptions): create `pro_monthly` at $5.99 and `pro_annual` at $39.99, the annual one with a 7-day free trial offer. Products only show up after the first bundle is uploaded to a testing track.
+4. **Subscriptions in Play Console** (Monetize → Subscriptions): create `pro_monthly` at $7.99 and `pro_annual` at $49.99, the annual one with a 7-day free trial offer. Products only show up after the first bundle is uploaded to a testing track.
 5. **RevenueCat** (free until $2.5k a month): https://app.revenuecat.com
    - Create a project and add a Google Play app with the same package name. Follow their guide to connect a Google Cloud service account.
    - Create an entitlement called exactly `pro`, attach both products, and put them in the default offering as Monthly and Annual packages.
