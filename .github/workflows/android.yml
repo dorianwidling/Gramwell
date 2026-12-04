@@ -14,6 +14,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the test APK as a GitHub release
     env:
       # Public RevenueCat key for Android (starts with goog_). Safe to ship in the app.
       VITE_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY || secrets.REVENUECAT_ANDROID_KEY }}
@@ -42,6 +44,22 @@ jobs:
       - name: Build the test APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+
+      # A fixed, phone-friendly download link for the latest test build from main:
+      # https://github.com/<owner>/<repo>/releases/download/test-build/gramwell-test.apk
+      - name: Publish the test APK
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk gramwell-test.apk
+          notes="Test build from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}, $(date -u '+%Y-%m-%d %H:%M UTC'). Not for the Play Store."
+          if gh release view test-build >/dev/null 2>&1; then
+            gh release upload test-build gramwell-test.apk --clobber
+            gh release edit test-build --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create test-build gramwell-test.apk --prerelease --title "Gramwell test build" --notes "$notes" --target "$GITHUB_SHA"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
