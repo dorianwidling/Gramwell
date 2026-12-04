@@ -75,10 +75,14 @@ fi
 
 if has SUPABASE_URL && has SUPABASE_ANON_KEY; then
   ANON=(-H "apikey: $SUPABASE_ANON_KEY")
-  for t in records subscriptions ai_usage; do
-    c=$(code "$URL/rest/v1/$t?select=user_id&limit=1" "${ANON[@]}")
-    [ "$c" = 200 ] && pass "Table $t exists" || fail "Table $t is missing (HTTP $c)" "Run the Deploy Supabase workflow"
-  done
+  if [ -n "$SERVICE" ]; then
+    for t in records shared_records subscriptions ai_usage; do
+      c=$(code "$URL/rest/v1/$t?select=user_id&limit=1" -H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE")
+      if [ "$c" = 200 ]; then pass "Table $t exists"
+      elif grep -q 'permission denied' /tmp/body; then fail "Table $t exists but the API can't use it" "Run the Deploy Supabase workflow (applies the grants migration)"
+      else fail "Table $t is missing (HTTP $c)" "Run the Deploy Supabase workflow"; fi
+    done
+  fi
   c=$(code -X POST "$URL/functions/v1/import-recipe" "${ANON[@]}" -H "Authorization: Bearer $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{}')
   if [ "$c" = 401 ]; then pass "AI function is live and asks for sign-in"
   elif grep -q 'Anthropic API key' /tmp/body; then fail "AI function has no Anthropic key" "Run the Deploy Supabase workflow"
@@ -103,7 +107,7 @@ if [ -n "$SERVICE" ] && has SUPABASE_ANON_KEY; then
       USER=(-H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json')
       c=$(code -X POST "$URL/rest/v1/records" "${USER[@]}" -d '{"kind":"preflight","id":"1","data":{"ok":true},"updated_at":1}')
       c2=$(code "$URL/rest/v1/records?kind=eq.preflight&select=id" "${USER[@]}")
-      [ "$c" = 201 ] && [ "$(jq length /tmp/body)" = 1 ] && pass "Sync: saving and reading back a record works" || fail "Sync didn't work (HTTP $c / $c2)"
+      [ "$c" = 201 ] && [ "$(jq length /tmp/body)" = 1 ] && pass "Sync: saving and reading back a record works" || fail "Sync didn't work (HTTP $c / $c2)" "$(head -c 160 /tmp/body | tr '\n|' '  ')"
       COACH='{"mode":"coach","history":[{"role":"user","content":"In one short sentence, name one high-protein vegan food."}],"context":{"targets":{"protein":140}}}'
       c=$(code -X POST "$URL/functions/v1/import-recipe" "${USER[@]}" -d "$COACH")
       [ "$c" = 402 ] && pass "Free accounts are blocked from the coach (Pro paywall works)" || fail "Free account got HTTP $c from the coach" "Expected 402 pro_required"
