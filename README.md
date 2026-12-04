@@ -38,7 +38,7 @@ npm install
 npm run dev
 ```
 
-Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` the app runs fully on the device, with no sign-in, sync or AI.
+The Supabase URL and publishable key for Gramwell's project are in `src/lib/config.ts` (they are public by design; row-level security protects the data). `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` override them.
 
 ## Set up Gramwell's backend and website (one time)
 
