@@ -131,9 +131,13 @@ if [ -n "$APP" ]; then
   c=$(code -L "$APP/")
   if [ "$c" = 200 ] && grep -q '<title>Gramwell' /tmp/body; then
     pass "$APP serves Gramwell"
-    js=$(grep -o 'assets/index-[^"]*\.js' /tmp/body | head -1)
-    if [ -n "$js" ] && has SUPABASE_PROJECT_REF; then
-      curl -s -m 30 "$APP/$js" | grep -q "$REF" && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
+    if has SUPABASE_PROJECT_REF; then
+      # The entry script and the chunks it loads; the Supabase URL is baked into one of them at build time.
+      entry=$(grep -o 'assets/[^"]*\.js' /tmp/body | sort -u)
+      chunks=$(for j in $entry; do curl -s -m 30 "$APP/$j" | grep -o 'assets/[A-Za-z0-9_.-]*\.js'; done | sed 's#^#/#' | sort -u)
+      found=""
+      for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -q "$REF" && { found=1; break; }; done
+      [ -n "$found" ] && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
     fi
   else
     hops=$(curl -sIL -m 30 "$APP/" 2>&1 | grep -i '^location:' | tr -d '\r' | sed 's/^[Ll]ocation: //' | paste -sd ' ' -)
