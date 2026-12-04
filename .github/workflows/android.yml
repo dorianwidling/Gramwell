@@ -58,6 +58,8 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_B64" ]; then echo "No upload key yet; skipping the Play Store bundle."; exit 0; fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          # For Google sign-in: the upload key's SHA-1 goes on an Android OAuth client in Google Cloud.
+          echo "Upload key SHA-1: $(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -m1 'SHA1:' | awk '{print $2}')" >> "$GITHUB_STEP_SUMMARY"
           ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks" ./gradlew bundleRelease --no-daemon
           rm -f "$RUNNER_TEMP/upload.jks"
 

@@ -46,3 +46,20 @@ Every push builds a test APK. In GitHub → Actions → **Android build** → th
 ## Building locally (optional)
 
 Install Android Studio and Node 24, then `npm ci && npm run android:sync && npm run android:open`.
+
+## Google sign-in
+
+"Continue with Google" shows on the sign-up and sign-in screens once `googleWebClientId` is set in `brand.config.json`.
+
+- **Android** uses Google's own account picker (Credential Manager, via `@capgo/capacitor-social-login`) and hands the ID token to Supabase (`src/lib/googleAuth.ts`). No browser opens.
+- **Web** uses Supabase's Google redirect. When they come back, the plan they built is saved (`finishOnboarding` in `src/App.tsx`).
+
+Google Cloud needs one **Web** OAuth client (its ID goes in `brand.config.json` and, with its secret, in Supabase) and one **Android** OAuth client per signing key, all with package name `app.gramwell`:
+
+| Key | SHA-1 | Where it comes from |
+|---|---|---|
+| Debug (test APKs from GitHub or your machine) | `E9:04:52:F2:B0:D3:32:9F:C4:6F:B2:B3:D7:A3:30:63:4D:26:2D:15` | `android/app/gramwell-debug.keystore`, committed so the SHA-1 never changes |
+| Upload key | printed in the **Android build** run summary | your `upload.jks` |
+| Play App Signing | Play Console → Test and release → App integrity → App signing | Google re-signs Play Store installs with this one |
+
+If sign-in fails with `[28444] Developer console is not set up correctly`, the SHA-1 or package name of the installed build isn't registered yet.

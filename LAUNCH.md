@@ -32,6 +32,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 - [ ] Closed test with at least 12 testers for 14 days (new personal accounts only), then apply for production.
 
 ## 4. Payments
+- [ ] Google sign-in: Google Cloud OAuth consent screen, Web + Android OAuth clients, Supabase Google provider, `googleWebClientId` in `brand.config.json` (see ANDROID.md → Google sign-in). Add the Play App Signing SHA-1 once the app is in Play Console.
 - [ ] Play Console → Monetize → Subscriptions: `pro_monthly` at $7.99 and `pro_annual` at $49.99 (with the 7-day trial). If you change them, also update `displayPrices` in `brand.config.json`.
 - [ ] Payments profile and bank account set up in Play Console, and the tax forms done.
 - [ ] RevenueCat: Google Play app connected with a service account, entitlement `pro`, both products in the default offering.

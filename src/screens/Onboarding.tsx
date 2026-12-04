@@ -7,6 +7,7 @@ import { saveDiet, saveGoals } from '../lib/hooks'
 import { saveWeighIn } from '../lib/energy'
 import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
+import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
 import {
   buildPlan,
   cmToFtIn,
@@ -382,6 +383,20 @@ async function applyPlan(a: Answers) {
   if (a.weightKg) await saveWeighIn(todayISO(), a.weightKg)
 }
 
+/** Once signed in: save the plan they built (if any), mark onboarding done and sync. Also runs after the web Google redirect. */
+let finishing: Promise<void> | null = null
+export function finishOnboarding(a?: Answers): Promise<void> {
+  // The sign-in form and the app's auth listener can both get here; do the work once.
+  finishing ??= doFinish(a).finally(() => (finishing = null))
+  return finishing
+}
+async function doFinish(a?: Answers) {
+  const answers = a ?? (await getOnboarding()).answers
+  await applyPlan(answers)
+  await saveOnboarding({ done: true, answers, step: 0 })
+  void syncNow()
+}
+
 export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSignedIn: () => void; onNew?: () => void; title?: string }) {
   const [mode, setMode] = useState<'up' | 'in'>(a?.goal ? 'up' : 'in')
   const [form, setForm] = useState({ email: '', password: '' })
@@ -404,10 +419,23 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
       setMode('in')
       return setMsg('Check your email to confirm your account, then sign in here.')
     }
-    if (a) await applyPlan(a)
-    await saveOnboarding({ done: true, answers: a ?? (await getOnboarding()).answers, step: 0 })
-    void syncNow()
+    await finishOnboarding(a)
     onSignedIn()
+  }
+
+  async function google() {
+    setBusy(true)
+    setMsg(undefined)
+    try {
+      if (await signInWithGoogle()) {
+        await finishOnboarding(a)
+        onSignedIn()
+      }
+    } catch (e) {
+      setMsg((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -415,7 +443,15 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
       <form className="ob-body" onSubmit={submit} id="ob-account">
         <h1 className="h1 ob-title">{title ?? (mode === 'up' ? 'Save your plan' : 'Welcome back')}</h1>
         <div className="muted mt-8">{mode === 'up' ? 'Create your account so your plan and your log follow you to every device.' : 'Sign in to pick up where you left off.'}</div>
-        <div className="col gap-8 mt-24">
+        {googleAvailable() && (
+          <>
+            <button type="button" className="btn btn-google btn-block mt-24" disabled={busy} onClick={() => void google()}>
+              <GoogleG /> Continue with Google
+            </button>
+            <div className="ob-or">or with email</div>
+          </>
+        )}
+        <div className={`col gap-8 ${googleAvailable() ? '' : 'mt-24'}`}>
           <input className="input" type="email" autoComplete="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <input
             className="input"
@@ -437,5 +473,16 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
         </button>
       </div>
     </>
+  )
+}
+
+function GoogleG() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   )
 }

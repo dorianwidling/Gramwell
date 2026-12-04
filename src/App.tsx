@@ -14,7 +14,7 @@ import { APP_NAME } from './lib/brand'
 import { refreshPro, startPro, usePro } from './lib/pro'
 import { ProSheets } from './components/ProSheets'
 import { HardPaywall } from './components/HardPaywall'
-import { Onboarding, SaveAccount } from './screens/Onboarding'
+import { Onboarding, SaveAccount, finishOnboarding } from './screens/Onboarding'
 import { getOnboarding } from './lib/plan'
 
 const TABS = [
@@ -52,6 +52,11 @@ export default function App() {
     void startPro()
     void getOnboarding().then((s) => setOnboarded(s.done))
   }, [])
+
+  // Back from Google on the web: the page reloaded signed in, so save the plan they built before leaving.
+  useEffect(() => {
+    if (pro.signedIn && onboarded === false) void finishOnboarding().then(() => setOnboarded(true))
+  }, [pro.signedIn, onboarded])
 
   const signedIn = () => {
     setOnboarded(true)

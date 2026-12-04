@@ -15,3 +15,5 @@ export const SOCIAL_PROOF: string = brand.socialProof
 /** Shown when the store can't be reached (and on the web). The store's own prices win in the app. */
 export const DISPLAY_PRICES: { currency: string; monthly: number; annual: number; trialDays: number } = brand.displayPrices
 export const PLAY_URL = `https://play.google.com/store/apps/details?id=${brand.appId}`
+/** The Web OAuth client ID from Google Cloud. Empty hides "Continue with Google". It's public, not a secret. */
+export const GOOGLE_WEB_CLIENT_ID: string = brand.googleWebClientId

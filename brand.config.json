@@ -14,5 +14,6 @@
     "monthly": 7.99,
     "annual": 49.99,
     "trialDays": 7
-  }
+  },
+  "googleWebClientId": ""
 }
