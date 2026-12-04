@@ -143,7 +143,8 @@ if [ -n "$APP" ]; then
         hdr=$(curl -sI -m 30 "$APP/" | grep -i '^\(age\|x-vercel-cache\|x-vercel-id\|last-modified\|server\):' | tr -d '\r' | paste -sd ';' -)
         near=$(for j in $entry; do curl -s -m 30 "$APP/${j#/}" | grep -o '.\{200\}persistSession' | head -1; done | tr '|"`' "   " | head -c 260)
         pub=$(for j in $entry; do curl -s -m 30 "$APP/${j#/}" | grep -o 'sb_publishable_[A-Za-z0-9]\{4\}' | head -1; done)
-        fail "Website isn't connected to Gramwell's Supabase" "Scripts: $(echo $entry $chunks). Key prefix: ${pub:-none}. Code: $near. Headers: $hdr. Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production, then redeploy"
+        info=$(for j in $entry; do curl -s -o /tmp/js -w '%{http_code} %{content_type} %{size_download}B' -m 30 "$APP/${j#/}"; echo " starts: $(head -c 80 /tmp/js | tr '|\n"' '   ')"; done)
+        fail "Website isn't connected to Gramwell's Supabase" "Script fetch: $info. Scripts: $(echo $entry $chunks). Key prefix: ${pub:-none}. Code: $near. Headers: $hdr. Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production, then redeploy"
       fi
     fi
   else
