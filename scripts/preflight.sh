@@ -140,7 +140,8 @@ if [ -n "$APP" ]; then
       if [ -n "$found" ]; then pass "Website is connected to Gramwell's Supabase"
       else
         other=$(for j in $entry $chunks; do curl -s -m 30 "$APP/${j#/}" | grep -o 'https://[a-z0-9]*\.supabase\.co' ; done | sort -u | paste -sd ' ' -)
-        fail "Website isn't connected to Gramwell's Supabase" "Scripts checked: $(echo $entry $chunks | wc -w). Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production, then redeploy"
+        hdr=$(curl -sI -m 30 "$APP/" | grep -i '^\(age\|x-vercel-cache\|x-vercel-id\|last-modified\|server\):' | tr -d '\r' | paste -sd ';' -)
+        fail "Website isn't connected to Gramwell's Supabase" "Scripts: $(echo $entry $chunks). Headers: $hdr. Supabase address in the site: ${other:-none}. Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for Production, then redeploy"
       fi
     fi
   else
