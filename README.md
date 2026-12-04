@@ -46,7 +46,7 @@ Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` the app runs fully on t
 2. **GitHub repository variables** (Settings → Secrets and variables → Actions → Variables): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_PROJECT_REF`, and `APP_URL` (`https://gramwell.app`).
 3. **GitHub secrets:** `SUPABASE_ACCESS_TOKEN` (Supabase → Account → Access tokens), `SUPABASE_DB_PASSWORD`, `ANTHROPIC_API_KEY`.
 4. Run the **Deploy Supabase** workflow. It applies the migrations and deploys the functions.
-5. **Website:** import this repository in Vercel (preset Vite), add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and attach the domain `gramwell.app`.
+5. **Website:** import this repository in Vercel (preset Vite), add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for Production (as plain variables, not the "Secret" type, which Vercel leaves out of the build), and attach the domain `gramwell.app`.
 6. In Supabase → Authentication → URL configuration, set the site URL to `https://gramwell.app`.
 
 Android and Play Store steps are in [ANDROID.md](ANDROID.md).
