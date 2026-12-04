@@ -66,7 +66,13 @@ if has SUPABASE_ACCESS_TOKEN && has SUPABASE_PROJECT_REF; then
       gid=$(jq -r '.googleWebClientId // ""' brand.config.json)
       if [ -n "$gid" ]; then
         [ "$(jq -r '.external_google_enabled // false' /tmp/body)" = true ] && pass "Google sign-in is turned on" || fail "Google sign-in is off in Supabase" "Authentication → Sign In / Providers → Google"
-        jq -r '.external_google_client_id // ""' /tmp/body | tr ',' '\n' | grep -qx "$gid" && pass "Supabase uses the Web client ID from brand.config.json" || fail "Supabase's Google Client IDs don't include $gid" "Paste the Web client ID into Authentication → Sign In / Providers → Google"
+        ids=$(jq -r '.external_google_client_id // ""' /tmp/body | tr -d ' ')
+        # Supabase uses the FIRST client ID for the web sign-in redirect, so the Web client must come first.
+        if [ "${ids%%,*}" = "$gid" ]; then pass "Supabase's Google Client IDs start with the Web client ID" "$ids"
+        elif printf '%s' "$ids" | tr ',' '\n' | grep -qx "$gid"; then fail "Supabase's Google Client IDs don't start with the Web client ID" "Put $gid first in Authentication → Sign In / Providers → Google → Client IDs (now: $ids)"
+        else fail "Supabase's Google Client IDs don't include $gid" "Paste the Web client ID into Authentication → Sign In / Providers → Google (now: $ids)"; fi
+        [ "$(jq -r '.external_google_secret // "" | length' /tmp/body)" -gt 0 ] && pass "Google client secret is saved in Supabase" || fail "No Google client secret in Supabase" "Paste the Web client's secret into the Google provider"
+        echo "Google: skip_nonce_check=$(jq -r '.external_google_skip_nonce_check' /tmp/body) site=$(jq -r '.site_url' /tmp/body) allow=$(jq -r '.uri_allow_list' /tmp/body)"
         jq -r '.uri_allow_list // ""' /tmp/body | grep -q "${APP#https://}" && pass "Redirect URLs allow $APP" || warn "Redirect URLs don't list $APP/**" "Authentication → URL Configuration → Redirect URLs"
       fi
       [ -n "$(jq -r '.smtp_host // ""' /tmp/body)" ] && pass "Custom email sender (SMTP) is set" || warn "No custom email sender yet" "Supabase's built-in email is heavily rate limited; set up SMTP (e.g. Resend) before launch"
