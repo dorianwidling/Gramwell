@@ -33,6 +33,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 
 ## 4. Payments
 - [ ] Google sign-in: Google Cloud OAuth consent screen, Web + Android OAuth clients, Supabase Google provider, `googleWebClientId` in `brand.config.json` (see ANDROID.md → Google sign-in). Add the Play App Signing SHA-1 once the app is in Play Console.
+- [ ] Google brand verification, so the web Google sign-in says "Continue to Gramwell" instead of showing the Supabase address. In Google Cloud → Google Auth Platform: add the Gramwell logo under **Branding**, click **Publish app** under **Audience**, then submit for verification under **Verification Center** (usually a few business days). The Android sign-in already shows Gramwell's name.
 - [ ] Play Console → Monetize → Subscriptions: `pro_monthly` at $7.99 and `pro_annual` at $49.99 (with the 7-day trial). If you change them, also update `displayPrices` in `brand.config.json`.
 - [ ] Payments profile and bank account set up in Play Console, and the tax forms done.
 - [ ] RevenueCat: Google Play app connected with a service account, entitlement `pro`, both products in the default offering.
