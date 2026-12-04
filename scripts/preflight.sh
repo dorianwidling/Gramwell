@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# Checks that Gramwell's accounts and settings are wired up. Run by the "Preflight check" workflow.
+# Reads names and values from the environment; never prints a secret.
+set -uo pipefail
+
+RESULTS=""
+FAILS=0
+WARNS=0
+pass() { RESULTS+="| ✅ | $1 | ${2:-} |"$'\n'; }
+fail() { RESULTS+="| ❌ | $1 | ${2:-} |"$'\n'; FAILS=$((FAILS + 1)); }
+warn() { RESULTS+="| ⚠️ | $1 | ${2:-} |"$'\n'; WARNS=$((WARNS + 1)); }
+section() { RESULTS+="| | **$1** | |"$'\n'; }
+has() { [ -n "${!1:-}" ]; }
+code() { curl -s -o /tmp/body -w '%{http_code}' -m 30 "$@"; }
+
+URL="${SUPABASE_URL:-}"; URL="${URL%/}"
+REF="${SUPABASE_PROJECT_REF:-}"
+APP="${APP_URL:-}"; APP="${APP%/}"
+MGMT="https://api.supabase.com/v1/projects/$REF"
+AUTHZ=(-H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:-}")
+
+# ---------- 1. GitHub variables and secrets ----------
+section "GitHub settings"
+for v in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_PROJECT_REF APP_URL; do
+  has "$v" && pass "Variable $v is set" || fail "Variable $v is missing" "Settings → Secrets and variables → Actions → Variables"
+done
+for s in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD ANTHROPIC_API_KEY; do
+  has "$s" && pass "Secret $s is set" || fail "Secret $s is missing" "Settings → Secrets and variables → Actions → Secrets"
+done
+if has SUPABASE_URL && has SUPABASE_PROJECT_REF; then
+  [ "$URL" = "https://$REF.supabase.co" ] && pass "SUPABASE_URL matches SUPABASE_PROJECT_REF" || fail "SUPABASE_URL and SUPABASE_PROJECT_REF don't match" "URL should be https://$REF.supabase.co"
+  [ "$REF" != "kxmrltdxafvtndeglxkt" ] && pass "Uses Gramwell's own Supabase project, not Tare's" || fail "This is Tare's Supabase project" "Create a new project for Gramwell"
+fi
+case "${SUPABASE_ANON_KEY:-}" in
+  sb_publishable_*|eyJ*) pass "SUPABASE_ANON_KEY is a public (publishable) key" ;;
+  sb_secret_*) fail "SUPABASE_ANON_KEY is the SECRET key" "Use the Publishable key instead, and rotate the secret key in Supabase" ;;
+  "") ;;
+  *) warn "SUPABASE_ANON_KEY doesn't look like a Supabase key" "Copy the Publishable key from Project Settings → API Keys" ;;
+esac
+case "$APP" in https://*) pass "APP_URL is $APP" ;; "") ;; *) warn "APP_URL should start with https://" ;; esac
+
+# ---------- 2. Anthropic ----------
+section "Anthropic"
+if has ANTHROPIC_API_KEY; then
+  c=$(code https://api.anthropic.com/v1/models -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01")
+  [ "$c" = 200 ] && pass "ANTHROPIC_API_KEY works" || fail "ANTHROPIC_API_KEY was rejected (HTTP $c)" "Create a new key at console.anthropic.com and check billing"
+fi
+
+# ---------- 3. Supabase project ----------
+section "Supabase"
+SERVICE=""
+if has SUPABASE_ACCESS_TOKEN && has SUPABASE_PROJECT_REF; then
+  c=$(code "$MGMT" "${AUTHZ[@]}")
+  if [ "$c" = 200 ]; then
+    pass "Access token can reach the project" "$(jq -r '.name + " (" + .region + ")"' /tmp/body)"
+    c=$(code "$MGMT/secrets" "${AUTHZ[@]}")
+    jq -e 'map(.name) | index("ANTHROPIC_API_KEY")' /tmp/body >/dev/null 2>&1 && pass "Function secret ANTHROPIC_API_KEY is deployed" || fail "Function secret ANTHROPIC_API_KEY isn't in Supabase" "Run the Deploy Supabase workflow"
+    c=$(code "$MGMT/functions" "${AUTHZ[@]}")
+    for f in import-recipe account revenuecat-webhook oura; do
+      jq -e --arg f "$f" 'map(.slug) | index($f)' /tmp/body >/dev/null 2>&1 && pass "Function $f is deployed" || fail "Function $f isn't deployed" "Run the Deploy Supabase workflow"
+    done
+    c=$(code "$MGMT/config/auth" "${AUTHZ[@]}")
+    if [ "$c" = 200 ]; then
+      site=$(jq -r '.site_url // ""' /tmp/body)
+      [ "${site%/}" = "$APP" ] && pass "Auth Site URL is $site" || fail "Auth Site URL is '$site'" "Supabase → Authentication → URL Configuration → Site URL = $APP"
+      [ -n "$(jq -r '.smtp_host // ""' /tmp/body)" ] && pass "Custom email sender (SMTP) is set" || warn "No custom email sender yet" "Supabase's built-in email is heavily rate limited; set up SMTP (e.g. Resend) before launch"
+    fi
+    c=$(code "$MGMT/api-keys?reveal=true" "${AUTHZ[@]}")
+    SERVICE=$(jq -r '[.[] | select(.name == "service_role" or .type == "secret") | .api_key][0] // ""' /tmp/body 2>/dev/null)
+    [ -n "$SERVICE" ] && echo "::add-mask::$SERVICE"
+  else
+    fail "Access token can't reach project $REF (HTTP $c)" "Make a new token at supabase.com/dashboard/account/tokens"
+  fi
+fi
+
+if has SUPABASE_URL && has SUPABASE_ANON_KEY; then
+  ANON=(-H "apikey: $SUPABASE_ANON_KEY")
+  for t in records subscriptions ai_usage; do
+    c=$(code "$URL/rest/v1/$t?select=user_id&limit=1" "${ANON[@]}")
+    [ "$c" = 200 ] && pass "Table $t exists" || fail "Table $t is missing (HTTP $c)" "Run the Deploy Supabase workflow"
+  done
+  c=$(code -X POST "$URL/functions/v1/import-recipe" "${ANON[@]}" -H "Authorization: Bearer $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d '{}')
+  if [ "$c" = 401 ]; then pass "AI function is live and asks for sign-in"
+  elif grep -q 'Anthropic API key' /tmp/body; then fail "AI function has no Anthropic key" "Run the Deploy Supabase workflow"
+  else fail "AI function answered HTTP $c" "$(head -c 120 /tmp/body)"; fi
+fi
+
+# ---------- 4. End-to-end: sign-up, sync, Pro gate, coach ----------
+section "End-to-end test (temporary test account, deleted afterwards)"
+if [ -n "$SERVICE" ] && has SUPABASE_ANON_KEY; then
+  SVC=(-H "apikey: $SERVICE" -H "Authorization: Bearer $SERVICE" -H 'Content-Type: application/json')
+  EMAIL="preflight-${GITHUB_RUN_ID:-local}-$RANDOM@example.com"
+  PASS="Pf-$(openssl rand -hex 16)"
+  c=$(code -X POST "$URL/auth/v1/admin/users" "${SVC[@]}" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\",\"email_confirm\":true}")
+  UID_=$(jq -r '.id // ""' /tmp/body)
+  if [ -n "$UID_" ]; then
+    trap 'curl -s -o /dev/null -X DELETE "$URL/auth/v1/admin/users/$UID_" "${SVC[@]}"' EXIT
+    c=$(code -X POST "$URL/auth/v1/token?grant_type=password" -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}")
+    TOKEN=$(jq -r '.access_token // ""' /tmp/body)
+    if [ -n "$TOKEN" ]; then
+      echo "::add-mask::$TOKEN"
+      pass "Sign-in with email and password works"
+      USER=(-H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json')
+      c=$(code -X POST "$URL/rest/v1/records" "${USER[@]}" -d '{"kind":"preflight","id":"1","data":{"ok":true},"updated_at":1}')
+      c2=$(code "$URL/rest/v1/records?kind=eq.preflight&select=id" "${USER[@]}")
+      [ "$c" = 201 ] && [ "$(jq length /tmp/body)" = 1 ] && pass "Sync: saving and reading back a record works" || fail "Sync didn't work (HTTP $c / $c2)"
+      COACH='{"mode":"coach","history":[{"role":"user","content":"In one short sentence, name one high-protein vegan food."}],"context":{"targets":{"protein":140}}}'
+      c=$(code -X POST "$URL/functions/v1/import-recipe" "${USER[@]}" -d "$COACH")
+      [ "$c" = 402 ] && pass "Free accounts are blocked from the coach (Pro paywall works)" || fail "Free account got HTTP $c from the coach" "Expected 402 pro_required"
+      code -X POST "$URL/rest/v1/subscriptions" "${SVC[@]}" -d "{\"user_id\":\"$UID_\",\"source\":\"comp\"}" >/dev/null
+      c=$(code -X POST "$URL/functions/v1/import-recipe" "${USER[@]}" -d "$COACH")
+      reply=$(jq -r '.reply // ""' /tmp/body 2>/dev/null | tr '\n|' '  ' | head -c 200)
+      [ "$c" = 200 ] && [ -n "$reply" ] && pass "Coach answers Pro accounts" "“$reply”" || fail "Coach failed for a Pro account (HTTP $c)" "$(head -c 160 /tmp/body | tr '\n|' '  ')"
+    else
+      fail "Sign-in failed" "Supabase → Authentication → Sign In / Providers: Email must be enabled"
+    fi
+  else
+    fail "Couldn't create a test account (HTTP $c)" "$(head -c 160 /tmp/body | tr '\n|' '  ')"
+  fi
+else
+  warn "Skipped: needs a working SUPABASE_ACCESS_TOKEN"
+fi
+
+# ---------- 5. Website ----------
+section "Website"
+if [ -n "$APP" ]; then
+  c=$(code -L "$APP/")
+  if [ "$c" = 200 ] && grep -q '<title>Gramwell' /tmp/body; then
+    pass "$APP serves Gramwell"
+    js=$(grep -o 'assets/index-[^"]*\.js' /tmp/body | head -1)
+    if [ -n "$js" ] && has SUPABASE_PROJECT_REF; then
+      curl -s -m 30 "$APP/$js" | grep -q "$REF" && pass "Website is connected to Gramwell's Supabase" || fail "Website isn't connected to Supabase" "Vercel → Settings → Environment Variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then redeploy"
+    fi
+  else
+    fail "$APP doesn't serve Gramwell yet (HTTP $c)" "Vercel → Settings → Domains, and check the DNS records at your registrar"
+  fi
+  for p in privacy.html terms.html delete-account.html; do
+    c=$(code -L "$APP/$p")
+    [ "$c" = 200 ] && ! grep -q '%APP_NAME%' /tmp/body && pass "/$p is live" || fail "/$p isn't live (HTTP $c)" "Google Play needs this page"
+  done
+fi
+
+# ---------- 6. Store and payments (needed for launch, not for testing) ----------
+section "Google Play and payments (needed before launch)"
+has REVENUECAT_ANDROID_KEY && pass "Variable REVENUECAT_ANDROID_KEY is set" || warn "Variable REVENUECAT_ANDROID_KEY is missing" "RevenueCat → API keys → public Android key (goog_…)"
+for s in REVENUECAT_SECRET_KEY REVENUECAT_WEBHOOK_AUTH ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+  has "$s" && pass "Secret $s is set" || warn "Secret $s is missing" "See ANDROID.md"
+done
+if has SUPABASE_URL; then
+  c=$(code -X POST "$URL/functions/v1/revenuecat-webhook" -H 'Content-Type: application/json' -d '{}')
+  [ "$c" = 401 ] && pass "RevenueCat webhook is live and rejects unsigned calls" || warn "RevenueCat webhook answered HTTP $c" "Expected 401; run Deploy Supabase after adding REVENUECAT_WEBHOOK_AUTH"
+fi
+grep -q '"supportEmail": ""' brand.config.json && warn "No support email in brand.config.json" "Google Play requires one on the privacy and deletion pages" || pass "Support email is set"
+
+# ---------- Report ----------
+{
+  echo "## Gramwell preflight: $([ $FAILS = 0 ] && echo "set up correctly ✅" || echo "$FAILS to fix ❌")$([ $WARNS = 0 ] || echo ", $WARNS to do before launch ⚠️")"
+  echo
+  echo "| | Check | Detail / how to fix |"
+  echo "|---|---|---|"
+  printf '%s' "$RESULTS"
+} > /tmp/report
+cat /tmp/report
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat /tmp/report >> "$GITHUB_STEP_SUMMARY"
+[ $FAILS = 0 ]
