@@ -18,6 +18,8 @@ export interface Answers {
   weightKg?: number
   activity?: Activity
   units: 'metric' | 'imperial'
+  /** Ticked "email me tips and offers" when creating the account. Unticked by default (CASL). */
+  emailOptIn?: boolean
 }
 
 export const EMPTY_ANSWERS: Answers = { avoid: [], struggles: [], wins: [], units: 'metric' }

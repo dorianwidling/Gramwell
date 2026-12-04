@@ -50,9 +50,31 @@ jobs:
           else
             echo "No RevenueCat keys yet; skipping."
           fi
+      - name: Store GoHighLevel keys (if added)
+        env:
+          GHL_API_TOKEN: ${{ secrets.GHL_API_TOKEN }}
+          GHL_LOCATION_ID: ${{ secrets.GHL_LOCATION_ID }}
+        run: |
+          if [ -n "$GHL_API_TOKEN" ] && [ -n "$GHL_LOCATION_ID" ]; then
+            supabase secrets set --yes --project-ref "$PROJECT_REF" GHL_API_TOKEN="$GHL_API_TOKEN" GHL_LOCATION_ID="$GHL_LOCATION_ID"
+          else
+            echo "No GoHighLevel keys yet; sign-ups are saved in Supabase and sent once the keys are added."
+          fi
       - name: Deploy functions
         run: |
           supabase functions deploy import-recipe --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy oura --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy account --yes --project-ref "$PROJECT_REF" --use-api
+          supabase functions deploy profile --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy revenuecat-webhook --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
+      - name: Send waiting sign-ups to GoHighLevel
+        env:
+          GHL_API_TOKEN: ${{ secrets.GHL_API_TOKEN }}
+        run: |
+          if [ -z "$GHL_API_TOKEN" ]; then echo "No GoHighLevel keys yet; skipping."; exit 0; fi
+          sleep 5
+          out=$(curl -sS -X POST "https://$PROJECT_REF.supabase.co/functions/v1/profile" -H "x-backfill: $GHL_API_TOKEN" -H "Content-Type: application/json" -d '{}')
+          echo "$out"
+          echo "### GoHighLevel" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$out\`" >> "$GITHUB_STEP_SUMMARY"
+          case "$out" in *'"failed":0'*) ;; *) echo "::warning::Some sign-ups could not be sent to GoHighLevel: $out" ;; esac

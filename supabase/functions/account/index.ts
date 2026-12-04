@@ -2,6 +2,7 @@
 // Their logs, targets, weigh-ins, wearable links and usage go with it. Foods and recipes they
 // shared with a household stay with the household.
 import { admin, userFromRequest } from '../_shared/pro.ts'
+import { deleteContact } from '../_shared/contacts.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -18,6 +19,8 @@ Deno.serve(async (req) => {
   const { action } = (await req.json().catch(() => ({}))) as { action?: string }
   if (action !== 'delete') return json({ error: 'Unknown action' }, 400)
 
+  // Their email-list contact goes too (GoHighLevel). If that fails, still delete the account, and log it to clean up by hand.
+  await deleteContact(user.id).catch((e) => console.error('GoHighLevel contact not removed for', user.id, e))
   const { error } = await admin.auth.admin.deleteUser(user.id)
   if (error) return json({ error: error.message }, 500)
   return json({ ok: true })
