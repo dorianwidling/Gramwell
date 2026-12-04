@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, Dumbbell, Flame, HeartPulse, Leaf, Sparkles, Trophy } from 'lucide-react'
-import { APP_NAME, SOCIAL_PROOF, publicOrigin } from '../lib/brand'
+import { APP_NAME, PRIVACY_URL, SOCIAL_PROOF, publicOrigin } from '../lib/brand'
 import { closeTheGap } from '../lib/plant'
 import { LIBRARY } from '../lib/veganRecipes'
 import { saveDiet, saveGoals } from '../lib/hooks'
@@ -8,6 +8,7 @@ import { saveWeighIn } from '../lib/energy'
 import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
 import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
+import { EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
 import {
   buildPlan,
   cmToFtIn,
@@ -394,6 +395,8 @@ async function doFinish(a?: Answers) {
   const answers = a ?? (await getOnboarding()).answers
   await applyPlan(answers)
   await saveOnboarding({ done: true, answers, step: 0 })
+  // A new account from the quiz: send their answers and email choice to the server (and on to the email list).
+  if (answers.goal) void queueProfile(answers)
   void syncNow()
 }
 
@@ -402,11 +405,22 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
   const [form, setForm] = useState({ email: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string>()
+  const [optIn, setOptIn] = useState(false)
+  const newAccount = mode === 'up' && !!a?.goal
+  // The opt-in rides along with the answers, saved before leaving for Google so it survives the redirect.
+  const withOptIn = async () => {
+    if (!a) return a
+    const answers = { ...a, emailOptIn: newAccount && optIn }
+    const s = await getOnboarding()
+    await saveOnboarding({ ...s, answers })
+    return answers
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
     setMsg(undefined)
+    const answers = await withOptIn()
     const sb = await getSupabase()
     if (!sb) return setBusy(false)
     const res =
@@ -419,7 +433,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
       setMode('in')
       return setMsg('Check your email to confirm your account, then sign in here.')
     }
-    await finishOnboarding(a)
+    await finishOnboarding(answers)
     onSignedIn()
   }
 
@@ -427,8 +441,9 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
     setBusy(true)
     setMsg(undefined)
     try {
+      const answers = await withOptIn()
       if (await signInWithGoogle()) {
-        await finishOnboarding(a)
+        await finishOnboarding(answers)
         onSignedIn()
       }
     } catch (e) {
@@ -463,6 +478,17 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
           />
           {msg && <div className="small" style={{ color: msg.startsWith('Check') ? 'var(--accent)' : 'var(--danger)' }}>{msg}</div>}
         </div>
+        {newAccount && (
+          <label className="ob-optin mt-16">
+            <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />
+            <span>
+              {EMAIL_OPT_IN_TEXT}{' '}
+              <a href={`${PRIVACY_URL}#email`} target="_blank" rel="noreferrer">
+                Details
+              </a>
+            </span>
+          </label>
+        )}
       </form>
       <div className="ob-foot col gap-8">
         <button className="btn btn-accent btn-block ob-cta" form="ob-account" disabled={busy || !form.email || form.password.length < 6}>

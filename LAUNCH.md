@@ -27,7 +27,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 - [ ] 🤖 Signing secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, then upload the `play-store-bundle` to Internal testing.
 - [ ] 🤖 `supportEmail` in `brand.config.json`.
 - [ ] Store listing: icon, feature graphic, at least 2 phone screenshots, short and full description.
-- [ ] App content: privacy policy `https://gramwell.app/privacy.html`, account deletion `https://gramwell.app/delete-account.html`, Data safety (email, health and fitness info, photos sent for processing), content rating, target audience 18+ (or 13+), no ads.
+- [ ] App content: privacy policy `https://gramwell.app/privacy.html`, account deletion `https://gramwell.app/delete-account.html`, Data safety (email: account management and marketing; health and fitness info; photos sent for processing), content rating, target audience 18+ (or 13+), no ads.
 - [ ] Health apps declaration: say it's a nutrition tracker and not a medical device.
 - [ ] Closed test with at least 12 testers for 14 days (new personal accounts only), then apply for production.
 
@@ -41,7 +41,19 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 - [ ] Add yourself as a license tester, install from the Internal testing track, buy monthly, check Pro unlocks, then cancel and check it lapses at the end of the period.
 - [ ] Restore purchases works after reinstalling.
 
-## 5. Launch day
+## 5. Email list (GoHighLevel)
+Every new account's email, quiz answers and subscription status go to GoHighLevel as tags. Until the keys below are added, sign-ups are saved in Supabase and sent automatically once you add them.
+- [ ] GoHighLevel → **Settings → Private Integrations → Create new integration**. Name it `Gramwell app`, tick **View Contacts** and **Edit Contacts**, create it, and copy the token (it's only shown once).
+- [ ] GoHighLevel → **Settings → Business Profile**: copy the **Location ID**.
+- [ ] GitHub → this repo → **Settings → Secrets and variables → Actions → New repository secret**: add `GHL_API_TOKEN` (the token) and `GHL_LOCATION_ID`.
+- [ ] **Actions → Deploy Supabase → Run workflow**. The run page shows a "GoHighLevel" line with how many sign-ups were sent.
+- [ ] Test: create an account on gramwell.app with a spare email and tick the email box. In GoHighLevel → Contacts, it shows with tags starting `gramwell`.
+- [ ] CASL: GoHighLevel → **Settings → Business Profile** has your business name and mailing address (it goes in every email footer), and every marketing email has the unsubscribe link.
+- [ ] Marketing emails (tips, offers, newsletters) only ever go to the tag `gramwell marketing-ok`. Make a Smart List filtered on it and send campaigns to that list. Account emails, like "your trial ends tomorrow", can go to everyone.
+
+Tags each contact gets: `gramwell`, `gramwell status: signed-up | trial | subscriber | cancelled | billing-issue | expired` (only one at a time, kept current), `gramwell marketing-ok` (ticked the box), `gramwell goal: …`, `gramwell diet: …`, `gramwell avoids: …`, `gramwell struggle: …`, `gramwell wants: …`, `gramwell activity: …`, `gramwell platform: android | web`. Use "Contact Tag added" as a workflow trigger, for example `gramwell status: trial` for a welcome series.
+
+## 6. Launch day
 - [ ] Run Preflight check one last time: no ❌.
 - [ ] Promote the tested build to Production.
 - [ ] Link in bio and Instagram story ready to go.

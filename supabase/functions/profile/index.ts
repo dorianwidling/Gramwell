@@ -1,0 +1,86 @@
+// Called once when someone creates their account at the end of onboarding (and again if it didn't get through).
+// Saves their quiz answers and their email-marketing choice next to their account, then sends them to GoHighLevel.
+import { admin, userFromRequest } from '../_shared/pro.ts'
+import { syncContact } from '../_shared/contacts.ts'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+// Only these quiz answers are kept; anything else in the request is dropped.
+const KEYS = ['goal', 'diet', 'avoid', 'struggles', 'wins', 'activity', 'sex', 'age', 'heightCm', 'weightKg', 'units'] as const
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
+  // The Deploy Supabase workflow calls this after deploying, to send anyone who isn't in GoHighLevel yet
+  // (sign-ups from before the keys were added, or ones that failed). Authorised by the GHL token itself.
+  const token = Deno.env.get('GHL_API_TOKEN')
+  if (token && req.headers.get('x-backfill') === token) return json(await backfill())
+  const user = await userFromRequest(req)
+  if (!user) return json({ error: 'Please sign in again.' }, 401)
+
+  const body = (await req.json().catch(() => ({}))) as {
+    answers?: Record<string, unknown>
+    marketingConsent?: boolean
+    consentText?: string
+    platform?: string
+  }
+  const answers = Object.fromEntries(KEYS.filter((k) => body.answers?.[k] !== undefined).map((k) => [k, body.answers![k]]))
+
+  const { data: authUser } = await admin.auth.admin.getUserById(user.id)
+  const meta = (authUser?.user?.user_metadata ?? {}) as Record<string, string | undefined>
+  const firstName = (meta.given_name ?? meta.full_name ?? meta.name ?? '').split(' ')[0]?.slice(0, 60) || null
+
+  const { data: existing } = await admin.from('contact_profiles').select('marketing_consent').eq('user_id', user.id).maybeSingle()
+  const now = new Date().toISOString()
+  const row: Record<string, unknown> = {
+    user_id: user.id,
+    email: user.email ?? null,
+    first_name: firstName,
+    platform: typeof body.platform === 'string' ? body.platform.slice(0, 20) : null,
+    updated_at: now,
+  }
+  if (Object.keys(answers).length) row.answers = answers
+  // Consent is only ever given here, never taken away: leaving the box unticked on a later sign-in
+  // isn't a withdrawal. People withdraw with the unsubscribe link in every email.
+  if (body.marketingConsent === true && !existing?.marketing_consent) {
+    row.marketing_consent = true
+    row.marketing_consent_at = now
+    row.marketing_consent_text = (body.consentText ?? '').slice(0, 500) || null
+  }
+  const { error } = await admin.from('contact_profiles').upsert(row)
+  if (error) return json({ error: error.message }, 500)
+
+  try {
+    await syncContact(user.id)
+  } catch (e) {
+    // Saved either way; the error is kept on the row (ghl_error) and it's retried on the next change.
+    console.error('GoHighLevel sync failed', e)
+  }
+  return json({ ok: true })
+})
+
+async function backfill() {
+  const { data, error } = await admin
+    .from('contact_profiles')
+    .select('user_id')
+    .or('ghl_synced_at.is.null,ghl_error.not.is.null')
+    .not('email', 'is', null)
+    .limit(500)
+  if (error) return { error: error.message }
+  let sent = 0
+  const failed: string[] = []
+  for (const { user_id } of data ?? []) {
+    try {
+      await syncContact(user_id)
+      sent++
+    } catch (e) {
+      failed.push(String((e as Error).message).slice(0, 200))
+    }
+  }
+  return { sent, failed: failed.length, firstError: failed[0] }
+}

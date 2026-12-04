@@ -56,7 +56,7 @@ if has SUPABASE_ACCESS_TOKEN && has SUPABASE_PROJECT_REF; then
     c=$(code "$MGMT/secrets" "${AUTHZ[@]}")
     jq -e 'map(.name) | index("ANTHROPIC_API_KEY")' /tmp/body >/dev/null 2>&1 && pass "Function secret ANTHROPIC_API_KEY is deployed" || fail "Function secret ANTHROPIC_API_KEY isn't in Supabase" "Run the Deploy Supabase workflow"
     c=$(code "$MGMT/functions" "${AUTHZ[@]}")
-    for f in import-recipe account revenuecat-webhook oura; do
+    for f in import-recipe account profile revenuecat-webhook oura; do
       jq -e --arg f "$f" 'map(.slug) | index($f)' /tmp/body >/dev/null 2>&1 && pass "Function $f is deployed" || fail "Function $f isn't deployed" "Run the Deploy Supabase workflow"
     done
     c=$(code "$MGMT/config/auth" "${AUTHZ[@]}")
