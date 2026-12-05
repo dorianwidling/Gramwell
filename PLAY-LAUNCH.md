@@ -1,0 +1,124 @@
+# Gramwell Google Play launch, in order
+
+The step-by-step order for going live on Google Play once testing is done. LAUNCH.md and ANDROID.md hold the deeper how-to for many steps.
+
+**[Dorian]** needs Dorian's own accounts or clicks. **[Claude]** is done in a Claude thread. **[Together]** means Dorian clicks while Claude says what to enter.
+
+Slowest parts: Play account verification, RevenueCat's Google credentials (up to 36 hours), the 14-day closed test, and Google's production review (usually up to 7 days). Expect 3 to 4 weeks from a verified account to a public listing.
+
+## Phase 1: Accounts and getting paid
+- [ ] [Dorian] Finish Play developer account verification. Note personal vs organization: personal accounts created after Nov 13, 2023 need the closed test in Phase 6.
+- [ ] [Dorian] Play Console → Settings → Payments profile: legal name/business, address, bank account (confirm the test deposit).
+- [ ] [Dorian] Payments profile → Tax info: W-8BEN (individual) or W-8BEN-E (company); GST/HST number if registered.
+- [ ] [Dorian] Developer account contact details: public support email and `https://gramwell.app`.
+- [ ] [Dorian] Pick the public support email.
+- [ ] [Claude] Set `supportEmail` in `brand.config.json` (empty today).
+
+## Phase 2: Create the app, sign it, upload the first build
+- [ ] [Dorian] Play Console → Create app: Gramwell, **Free** (subscriptions are in-app), package `app.gramwell` (permanent).
+- [ ] [Dorian] Make the upload key (ANDROID.md step 3). Store `upload.jks` and passwords in two safe places.
+- [ ] [Dorian] GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- [ ] [Claude] Run Android build on main; confirm `play-store-bundle` (.aab).
+- [ ] [Dorian] Internal testing → Create release: accept Play App Signing, upload the .aab, add yourself, roll out.
+- [ ] [Together] Google Cloud → Credentials: Android OAuth clients for the Play App Signing SHA-1 (App integrity page) and the upload key SHA-1 (build run summary).
+- [ ] [Dorian] Install from Internal testing; Continue with Google works (`[28444]` = missing SHA-1).
+
+## Phase 3: Subscriptions, RevenueCat and the webhook
+Subscriptions (Monetize with Play → Products → Subscriptions):
+- [ ] [Together] `pro_monthly`: monthly auto-renewing base plan, $7.99 USD; check the converted CAD price.
+- [ ] [Together] `pro_annual`: yearly base plan $49.99 USD + 7-day free trial offer for new customers.
+- [ ] [Dorian] Activate both base plans and the offer.
+- [ ] [Dorian] Grace period (7 days) and account hold on.
+- [ ] [Claude] If prices change, update `displayPrices` in `brand.config.json` (web paywall; Android shows Play's local price).
+
+Service account ([RevenueCat checklist](https://www.revenuecat.com/docs/google-play-checklists)):
+- [ ] [Together] Google Cloud: enable Google Play Android Developer API, Google Play Developer Reporting API, Pub/Sub API.
+- [ ] [Together] Service account with Pub/Sub Editor + Monitoring Viewer; download a JSON key.
+- [ ] [Dorian] Play Console → Users and permissions: invite it with app info/bulk reports, financial data, manage orders and subscriptions, manage store presence.
+
+RevenueCat:
+- [ ] [Dorian] Project + Google Play app `app.gramwell`; upload the JSON key.
+- [ ] [Together] Entitlement `pro`; both products attached; default offering with Monthly and Annual packages.
+- [ ] [Dorian] GitHub variable `REVENUECAT_ANDROID_KEY`; secrets `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`.
+- [ ] [Dorian] Webhook URL `https://<project ref>.supabase.co/functions/v1/revenuecat-webhook`, same Authorization value.
+- [ ] [Claude] Deploy Supabase + Preflight check.
+- [ ] [Dorian] Send test event → 200.
+- [ ] [Together] After 36 hours: real-time developer notifications (RevenueCat Connect to Google → topic ID into Play Console → Monetization setup → Send test notification).
+
+Test purchase:
+- [ ] [Dorian] License testing: add your accounts.
+- [ ] [Dorian] Fresh account from Internal testing: onboarding → sign-up → yearly trial → Pro unlocks.
+- [ ] [Dorian] Cancel: survey shows; Pro lapses at period end.
+- [ ] [Dorian] Reinstall → Restore purchases.
+- [ ] [Claude] Admin dashboard (Test purchases filter) and GoHighLevel status tags follow the trial and cancel.
+
+## Phase 4: Production settings for sign-in and the backend
+- [ ] [Dorian] Google Auth Platform → Branding: name, logo, support email, home/privacy/terms links, authorized domain `gramwell.app`.
+- [ ] [Dorian] Audience → **Publish app** (web Google sign-in only works for test users until then).
+- [ ] [Dorian] Verification Center → brand verification.
+- [ ] [Dorian] Supabase → Email provider: **Confirm email** off (or custom SMTP if kept on).
+- [ ] [Dorian] Supabase → URL Configuration: Site URL `https://gramwell.app`; Redirect URLs `https://gramwell.app/**` and `https://www.gramwell.app/**` if www is used.
+- [ ] [Claude] Check whether www.gramwell.app is set up/redirects.
+- [ ] [Dorian] Supabase paid plan + backups.
+- [ ] [Dorian] Anthropic monthly limit + alerts.
+- [ ] [Dorian] `ADMIN_EMAILS`, `GHL_API_TOKEN`, `GHL_LOCATION_ID` set.
+- [ ] [Claude] Preflight check all green.
+
+## Phase 5: Store listing and App content
+- [ ] [Claude] Short (80) and full (4,000) descriptions; no invented user counts or medical claims.
+- [ ] [Claude] Feature graphic 1024×500 and 4–8 phone screenshots with captions.
+- [ ] [Dorian] Upload icon (512×512), graphics, text; category Health & Fitness.
+- [ ] [Dorian] Privacy policy `https://gramwell.app/privacy.html`.
+- [ ] [Together] App access: reviewer login with a `comp` Pro row (hard paywall).
+- [ ] [Dorian] Ads: No. Content rating questionnaire. Target audience 18+. Health apps declaration (not a medical device). Account deletion `https://gramwell.app/delete-account.html`. Financial/government/news: No.
+
+Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, Supabase, RevenueCat, GoHighLevel are service providers, not "sharing"):
+
+| Data type | Collected | Shared | Purposes |
+| --- | --- | --- | --- |
+| Email address | Yes | No | Account management, App functionality, Developer communications |
+| Name (Google sign-in) | Yes | No | Account management |
+| Other personal info (age, sex) | Yes | No | App functionality, Personalization |
+| Health info, Fitness info | Yes | No | App functionality, Personalization |
+| Photos | Processed only | No | App functionality |
+| App interactions | Yes | No | Analytics |
+| Other user-generated content | Yes | No | App functionality |
+| Purchase history | Yes | No | App functionality, Analytics |
+| Device or other IDs | Yes | No | Analytics |
+
+- [ ] [Claude] Re-check this table against the code and privacy policy before submitting.
+
+## Phase 6: Closed test (12 testers × 14 days)
+Personal accounts only ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). Recruit 15–20.
+- [ ] [Dorian] Tester list with Gmail addresses.
+- [ ] [Dorian] Closed testing track: add testers, promote the build, roll out.
+- [ ] [Dorian] Add testers to License testing.
+- [ ] [Claude] Tester invite message.
+- [ ] [Dorian] Send invites; 12+ opted in.
+- [ ] [Claude] Feedback form; fix bugs; ship at least one update.
+- [ ] [Claude] Draft the Apply for production answers.
+- [ ] [Dorian] Apply for production (review up to ~7 days).
+
+## Phase 7: Production release
+- [ ] [Claude] Final Preflight check.
+- [ ] [Dorian] Countries: Canada and US to start.
+- [ ] [Dorian] Promote build to Production with release notes; staged or full rollout.
+- [ ] [Dorian] Send for review (Managed publishing optional).
+- [ ] [Dorian] Real purchase from a non-tester phone; refund in Order management if wanted.
+- [ ] [Dorian] Instagram bio `gramwell.app/go/bio`; `/go/play` points to the listing.
+
+## Phase 8: First week after launch
+- [ ] [Claude] Day 1: admin dashboard counts real installs, quiz, sign-ups, paywall, trials, with /go/ attribution.
+- [ ] [Claude] Day 1: GoHighLevel tags correct; `gramwell marketing-ok` only for opt-ins.
+- [ ] [Dorian] GoHighLevel: CASL business address, Smart List on `gramwell marketing-ok`, welcome workflow on `gramwell status: trial`.
+- [ ] [Claude] Day 7–8: first trial conversions recorded; `gramwell status: subscriber` tags.
+- [ ] [Claude] Review cancellation survey answers.
+- [ ] [Dorian] Android vitals and reviews.
+- [ ] [Dorian] Anthropic spend vs limit.
+- [ ] [Dorian] Optional: delete your own `comp` row in `subscriptions`. Keep the reviewer account's.
+- [ ] [Dorian] Remove stray copies of `upload.jks`.
+
+## Later
+**Oura (optional):** built but hidden (`ouraEnabled: false`). See ANDROID.md → Oura; get Oura's approval first, then update the privacy policy and Data safety.
+
+**iOS (App Store):** Apple Developer Program ($99/yr), Capacitor iOS project, Sign in with Apple, App Store Connect agreements/banking/tax, subscriptions `pro_monthly` and `pro_annual` with a 7-day intro trial, RevenueCat App Store app on the same `pro` entitlement, screenshots, App Privacy labels, reviewer account, TestFlight, App Review.

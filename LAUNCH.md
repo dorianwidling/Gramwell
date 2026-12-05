@@ -1,5 +1,7 @@
 # Gramwell launch checklist
 
+For the order to go live on Google Play, follow [PLAY-LAUNCH.md](PLAY-LAUNCH.md). This file is the setup reference.
+
 Run **Actions → Preflight check → Run workflow** first. It checks everything marked 🤖 for you and shows a pass/fail table on the run page. Everything else is a quick look you do yourself.
 
 ## 1. Backend and website
