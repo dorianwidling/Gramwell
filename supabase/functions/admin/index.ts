@@ -14,7 +14,12 @@ const CHANNELS = new Set(['ig-bio', 'ig-story', 'ig-reel', 'ig-post', 'ig-dm', '
 const RESERVED = new Set(['admin', 'api', 'go', 'app', 'www', 'privacy', 'terms'])
 
 function admins(): string[] {
-  return (Deno.env.get('ADMIN_EMAILS') ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
+  // Commas, semicolons, spaces or line breaks between emails all work; stray quotes are ignored.
+  return (Deno.env.get('ADMIN_EMAILS') ?? '')
+    .replace(/^\s*ADMIN_EMAILS\s*=/i, '')
+    .split(/[\s,;]+/)
+    .map((s) => s.replace(/^["'<]+|["'>]+$/g, '').trim().toLowerCase())
+    .filter((s) => s.includes('@'))
 }
 
 function range(b: Record<string, unknown>) {
