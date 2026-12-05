@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Activity, RefreshCw, Scale, Watch } from 'lucide-react'
 import { NumberInput, useToast } from '../components/ui'
-import { APP_NAME } from '../lib/brand'
+import { APP_NAME, OURA_ENABLED } from '../lib/brand'
 import {
   connectOura,
   disconnectOura,
@@ -691,8 +691,12 @@ export function Trends() {
 
       <section className="card mt-16 col gap-16">
         <div className="h2">Calories burned</div>
-        <OuraRow />
-        <hr className="sep" style={{ margin: 0 }} />
+        {OURA_ENABLED && (
+          <>
+            <OuraRow />
+            <hr className="sep" style={{ margin: 0 }} />
+          </>
+        )}
         <div>
           <div className="h3" style={{ marginBottom: 8 }}>
             Enter it yourself

@@ -34,6 +34,8 @@ export interface Food extends Synced {
   portions?: Portion[]
   /** grams per millilitre, for converting cups/spoons to grams */
   density?: number
+  /** for foods you count rather than weigh: what one piece weighs, and what to call it ("nugget") */
+  piece?: { grams: number; name?: string }
   source: FoodSource
   favorite?: boolean
   lastUsedAt?: number

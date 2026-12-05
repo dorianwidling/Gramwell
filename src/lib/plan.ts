@@ -82,3 +82,14 @@ export function cmToFtIn(cm: number): [number, number] {
   const total = Math.round(cm / 2.54)
   return [Math.floor(total / 12), total % 12]
 }
+
+/**
+ * Splits a calorie target into macros the same way the plan does: keep the protein target
+ * (capped at 35% of calories so it stays realistic on plants), 28% fat, the rest carbs.
+ */
+export function macrosFromCalories(kcal: number, protein: number): Pick<Goals, 'protein' | 'carbs' | 'fat' | 'fiber'> {
+  const p = Math.round(Math.min(protein > 0 ? protein : (kcal * 0.25) / 4, (kcal * 0.35) / 4))
+  const fat = Math.round((kcal * 0.28) / 9)
+  const carbs = Math.max(0, Math.round((kcal - p * 4 - fat * 9) / 4))
+  return { protein: p, carbs, fat, fiber: Math.round((kcal / 1000) * 14) }
+}

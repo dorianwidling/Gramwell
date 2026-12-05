@@ -15,6 +15,8 @@ export function FoodEditor({ food, barcode, photo, onClose, onSaved }: { food?: 
   const [basis, setBasis] = useState(100) // label is "per X grams"
   const [m, setM] = useState<Macros>(food?.per100 ?? { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, satFat: 0 })
   const [servingG, setServingG] = useState<number | undefined>(food?.portions?.[0]?.grams)
+  const [pieceG, setPieceG] = useState<number | undefined>(food?.piece?.grams)
+  const [pieceName, setPieceName] = useState(food?.piece?.name ?? '')
   const editable = !food || food.source === 'custom' || food.source === 'off' || food.source === 'ai'
 
   const fileRef = useRef<HTMLInputElement>(null)
@@ -65,6 +67,7 @@ export function FoodEditor({ food, barcode, photo, onClose, onSaved }: { food?: 
       barcode: code.trim() || undefined,
       per100,
       portions: servingG ? [{ label: '1 serving', grams: servingG }, ...(food?.portions?.slice(1) ?? [])] : food?.portions,
+      piece: pieceG ? { grams: pieceG, name: pieceName.trim() || undefined } : undefined,
       lastUsedAt: Date.now(),
     }
     await save('foods', record)
@@ -165,6 +168,19 @@ export function FoodEditor({ food, barcode, photo, onClose, onSaved }: { food?: 
           <span>One serving weighs (g, optional)</span>
           <NumberInput value={servingG} onChange={(n) => setServingG(n || undefined)} placeholder="e.g. 30" />
         </label>
+        <div className="col gap-8">
+          <div className="row gap-12">
+            <label className="field grow">
+              <span>Count it in pieces? One weighs (g)</span>
+              <NumberInput value={pieceG} onChange={(n) => setPieceG(n || undefined)} placeholder="e.g. 18" />
+            </label>
+            <label className="field grow">
+              <span>Called (optional)</span>
+              <input className="input" value={pieceName} onChange={(e) => setPieceName(e.target.value)} placeholder="nugget" />
+            </label>
+          </div>
+          <div className="small faint">For foods that are easier to count than weigh, like nuggets, patties or dumplings. You'll log them as "3 nuggets".</div>
+        </div>
       </div>
     </Sheet>
   )
