@@ -2,6 +2,7 @@
 // The Anthropic API key lives only here, as the ANTHROPIC_API_KEY function secret.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.14.0'
 import { isPro, takeQuota, userFromRequest } from '../_shared/pro.ts'
+import { logAIUsage } from '../_shared/aiCost.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -78,8 +79,8 @@ Copy the numbers exactly as printed. If the label has a per 100 g (or 100 ml) co
 If only kilojoules are printed, convert to kcal (divide by 4.184). Use 0 for nutrients the label leaves out, and mention it in "note".
 Carbohydrates are total carbohydrates (on US labels, not net carbs). If a value is unreadable, give your best reading and say so in "note".`
 
-async function readLabel(image: string, mediaType: string) {
-  const msg = await client.beta.messages.create({
+async function readLabel(meter: Meter, image: string, mediaType: string) {
+  const msg = await ask(meter, {
     model: MODEL,
     max_tokens: 4000,
     system: LABEL_SYSTEM,
@@ -138,8 +139,8 @@ Break the meal into its main components (protein, starch, vegetables, sauce, add
 Restaurant food usually has more oil, butter and sugar than home cooking: include cooking fat and sauces as their own items where they're likely, instead of ignoring them. Use visual cues (plate size around 27 cm, cutlery, hands) to judge portions. Give your single best estimate, not a range.
 If the user adds a note (for example "I only ate half" or "shared the fries"), apply it to the grams.`
 
-async function estimateMeal(image: string, mediaType: string, note?: string) {
-  const msg = await client.beta.messages.create({
+async function estimateMeal(meter: Meter, image: string, mediaType: string, note?: string) {
+  const msg = await ask(meter, {
     model: MODEL,
     max_tokens: 6000,
     system: MEAL_SYSTEM,
@@ -184,8 +185,8 @@ Give exactly 3 ideas, each a single easy food or a very simple combo (one item) 
 If diet_and_preferences is given, every idea must fit it strictly (a vegan gets no animal products, an allergy means none of that food at all), and ignore recent foods that don't fit.
 Nutrition is per 100 g as eaten, from USDA values.`
 
-async function suggest(ctx: unknown) {
-  const msg = await client.beta.messages.create({
+async function suggest(meter: Meter, ctx: unknown) {
+  const msg = await ask(meter, {
     model: MODEL,
     max_tokens: 3000,
     system: SUGGEST_SYSTEM,
@@ -213,7 +214,7 @@ Limits: you give general nutrition information, not dietary or medical advice. Y
 
 type Turn = { role: 'user' | 'assistant'; content: string }
 
-async function coach(history: Turn[], profile: unknown) {
+async function coach(meter: Meter, history: Turn[], profile: unknown) {
   // Keep the last 10 turns, starting with a user turn, each capped in length.
   const turns = history
     .filter((t) => (t.role === 'user' || t.role === 'assistant') && typeof t.content === 'string' && t.content.trim())
@@ -221,7 +222,7 @@ async function coach(history: Turn[], profile: unknown) {
     .map((t) => ({ role: t.role, content: t.content.slice(0, 2000) }))
   while (turns.length && turns[0].role !== 'user') turns.shift()
   if (!turns.length || turns[turns.length - 1].role !== 'user') throw new Error('Ask a question first.')
-  const msg = await client.beta.messages.create({
+  const msg = await ask(meter, {
     model: MODEL,
     max_tokens: 1500,
     system: [
@@ -319,13 +320,22 @@ async function fetchPage(url: string): Promise<string | undefined> {
 // ---------- Claude ----------
 const client = new Anthropic() // reads ANTHROPIC_API_KEY
 
+/** Records each request's token usage and cost against the person and feature (see _shared/aiCost.ts). */
+type Meter = { userId: string; feature: string }
+// deno-lint-ignore no-explicit-any
+async function ask(meter: Meter, params: any): Promise<any> {
+  const msg = await client.beta.messages.create(params)
+  await logAIUsage(meter.userId, meter.feature, msg)
+  return msg
+}
+
 // deno-lint-ignore no-explicit-any
 function textOf(msg: any): string {
   return msg.content.filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('\n')
 }
 
-async function convertText(text: string) {
-  const msg = await client.beta.messages.create({
+async function convertText(meter: Meter, text: string) {
+  const msg = await ask(meter, {
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM,
@@ -340,7 +350,7 @@ async function convertText(text: string) {
 }
 
 /** For sites that block servers: let Claude fetch the page itself. */
-async function convertUrlWithWebFetch(url: string) {
+async function convertUrlWithWebFetch(meter: Meter, url: string) {
   // deno-lint-ignore no-explicit-any
   const messages: any[] = [
     {
@@ -351,7 +361,7 @@ async function convertUrlWithWebFetch(url: string) {
   // deno-lint-ignore no-explicit-any
   let msg: any
   for (let i = 0; i < 4; i++) {
-    msg = await client.beta.messages.create({
+    msg = await ask(meter, {
       model: MODEL,
       max_tokens: 16000,
       system: SYSTEM,
@@ -384,6 +394,7 @@ Deno.serve(async (req) => {
 
   try {
     let pro: boolean | undefined
+    const m = (feature: string): Meter => ({ userId: user.id, feature })
     /** Pro check plus today's limit. Returns a response to send back when the request can't go ahead. */
     const gate = async (feature: string): Promise<Response | null> => {
       pro ??= await isPro(user.id)
@@ -404,13 +415,13 @@ Deno.serve(async (req) => {
       context?: unknown
     }
 
-    if (mode === 'coach') return (await gate('coach')) ?? json(await coach(Array.isArray(history) ? history : [], context))
-    if (mode === 'suggest') return (await gate('suggest')) ?? json(await suggest(context))
+    if (mode === 'coach') return (await gate('coach')) ?? json(await coach(m('coach'), Array.isArray(history) ? history : [], context))
+    if (mode === 'suggest') return (await gate('suggest')) ?? json(await suggest(m('suggest'), context))
     if (mode === 'meal') {
       const blocked = await gate('meal')
       if (blocked) return blocked
       if (!image || !['image/jpeg', 'image/png', 'image/webp'].includes(mediaType ?? '')) return json({ error: 'Please use a JPEG, PNG or WebP photo.' }, 400)
-      const meal = await estimateMeal(image, mediaType!, note)
+      const meal = await estimateMeal(m('meal'), image, mediaType!, note)
       if (!meal.found || !meal.items?.length) return json({ error: "Couldn't see any food in that photo. Try again with the whole plate in frame." }, 422)
       return json({ meal })
     }
@@ -419,7 +430,7 @@ Deno.serve(async (req) => {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(mediaType ?? '')) return json({ error: 'Please use a JPEG, PNG or WebP photo.' }, 400)
       const blocked = await gate('label')
       if (blocked) return blocked
-      const label = await readLabel(image, mediaType!)
+      const label = await readLabel(m('label'), image, mediaType!)
       if (!label.found) return json({ error: "Couldn't find a nutrition label in that photo. Try again closer, with the table filling the frame." }, 422)
       return json({ label })
     }
@@ -427,7 +438,7 @@ Deno.serve(async (req) => {
     if (text && text.trim()) {
       const blocked = await gate('recipe')
       if (blocked) return blocked
-      const r = await convertText(text.trim())
+      const r = await convertText(m('recipe'), text.trim())
       return json({ ...r, method: 'ai' })
     }
 
@@ -446,16 +457,16 @@ Deno.serve(async (req) => {
     if (html) {
       const structured = jsonLdRecipe(html)
       if (structured) {
-        const r = await convertText(`${structured.name}\nServes: ${structured.servings ?? 'not stated'}\n\nIngredients:\n${structured.lines.join('\n')}`)
+        const r = await convertText(m('recipe'), `${structured.name}\nServes: ${structured.servings ?? 'not stated'}\n\nIngredients:\n${structured.lines.join('\n')}`)
         return json({ ...r, name: structured.name, servings: structured.servings ?? r.servings, sourceUrl: url, method: 'structured' })
       }
       const text = pageText(html)
       if (text.length > 200 && text.length < 150_000) {
-        const r = await convertText(`Recipe page from ${url}:\n\n${text}`)
+        const r = await convertText(m('recipe'), `Recipe page from ${url}:\n\n${text}`)
         if (r.ingredients?.length) return json({ ...r, sourceUrl: url, method: 'ai' })
       }
     }
-    const r = await convertUrlWithWebFetch(url)
+    const r = await convertUrlWithWebFetch(m('recipe'), url)
     return json({ ...r, sourceUrl: url, method: 'ai' })
   } catch (e) {
     console.error(e)

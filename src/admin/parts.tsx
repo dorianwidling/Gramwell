@@ -116,9 +116,18 @@ export const STEP_LABEL: Record<string, string> = {
   wins: 'What they want',
   body: 'Body stats',
   activity: 'Activity',
+  source: 'Who sent you?',
   building: 'Building plan',
   plan: 'Plan reveal',
   account: 'Create account',
+}
+export const HEARD_FROM_LABEL: Record<string, string> = {
+  instagram: 'Instagram',
+  creator: 'A creator',
+  friend: 'A friend or family',
+  'play-search': 'Google Play search',
+  'tiktok-youtube': 'TikTok or YouTube',
+  other: 'Something else',
 }
 export const CHANNEL_LABEL: Record<string, string> = {
   'ig-bio': 'IG bio',

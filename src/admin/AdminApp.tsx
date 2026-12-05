@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BarChart3, DollarSign, Filter, Link2, LogOut, RefreshCw, UserX, Users } from 'lucide-react'
+import { BarChart3, DollarSign, Filter, Link2, LogOut, RefreshCw, Sparkles, UserX, Users } from 'lucide-react'
 import { api, DEMO, sb, type Filters, type Report } from './api'
 import { Overview } from './Overview'
 import { FunnelPage } from './FunnelPage'
@@ -7,6 +7,7 @@ import { LinksPage } from './LinksPage'
 import { RevenuePage } from './RevenuePage'
 import { ChurnPage } from './ChurnPage'
 import { PeoplePage } from './PeoplePage'
+import { CostsPage } from './CostsPage'
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'links', label: 'Links & QR', icon: Link2 },
   { id: 'revenue', label: 'Revenue', icon: DollarSign },
   { id: 'churn', label: 'Churn', icon: UserX },
+  { id: 'costs', label: 'AI costs', icon: Sparkles },
   { id: 'people', label: 'People', icon: Users },
 ] as const
 export type Tab = (typeof TABS)[number]['id']
@@ -246,6 +248,7 @@ function Dashboard({ email }: { email?: string }) {
             {tab === 'revenue' && <RevenuePage r={report} />}
             {tab === 'churn' && <ChurnPage r={report} />}
             {tab === 'people' && <PeoplePage r={report} />}
+            {tab === 'costs' && <CostsPage r={report} />}
           </div>
         )}
       </main>

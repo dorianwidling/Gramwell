@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { AnswerRow, Report } from './api'
+import type { AnswerRow, Report, SourceRow, Sources } from './api'
 import { Bars, Funnel, Split, fmt, ratio } from './charts'
-import { ACTIVITY_LABEL, Card, GOAL_LABEL, PageHead, Pills, STEP_LABEL, Stat } from './parts'
+import { ACTIVITY_LABEL, Card, GOAL_LABEL, HEARD_FROM_LABEL, PageHead, Pills, STEP_LABEL, Stat } from './parts'
 
 type AnswerKey = 'goal' | 'diet' | 'struggles' | 'wins' | 'activity'
 const ANSWER_TABS: { id: AnswerKey; label: string }[] = [
@@ -15,7 +15,9 @@ const ANSWER_TABS: { id: AnswerKey; label: string }[] = [
 export function FunnelPage({ r }: { r: Report }) {
   const [ans, setAns] = useState<AnswerKey>('goal')
   const pw = r.paywall
-  const steps = r.steps
+  // Screen order, not index, so older and newer versions of the quiz line up.
+  const order = Object.keys(STEP_LABEL)
+  const steps = [...r.steps].sort((x, y) => (order.indexOf(x.step) + 1 || 99) - (order.indexOf(y.step) + 1 || 99))
   return (
     <>
       <PageHead title="Funnel" sub="From a tap on Instagram to a paying subscriber. Counted as people (installs), not page views." />
@@ -73,6 +75,8 @@ export function FunnelPage({ r }: { r: Report }) {
           </div>
         </div>
       </Card>
+
+      <SourceCard s={r.sources} />
 
       <Card title="Who converts" sub="New accounts by quiz answer, and how many went on to a trial and to paying" action={<Pills value={ans} onChange={setAns} options={ANSWER_TABS} />}>
         <AnswerTable rows={r.answers[ans]} kind={ans} />
@@ -161,5 +165,93 @@ function AnswerTable({ rows, kind }: { rows: AnswerRow[]; kind: AnswerKey }) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+const KIND_LABEL: Record<SourceRow['kind'], string> = { link: 'Short link', answer: 'Quiz answer', utm: 'Campaign tag', unknown: '' }
+
+function sourceLabel(x: SourceRow) {
+  if (x.kind === 'link') return `gramwell.app/go/${x.k}`
+  if (x.kind === 'answer') return HEARD_FROM_LABEL[x.k] ?? x.k
+  if (x.kind === 'unknown') return 'Not known (no link, skipped or older app)'
+  return x.k
+}
+
+/** Sign-ups by where they came from: the short link if there was one, otherwise their "Who sent you?" answer. */
+function SourceCard({ s }: { s: Sources | null }) {
+  const [view, setView] = useState<'all' | 'creators'>('all')
+  if (!s) {
+    return (
+      <Card title="Funnel by source">
+        <div className="empty">Needs the latest database update. Re-run "Deploy Supabase" in GitHub Actions.</div>
+      </Card>
+    )
+  }
+  const rows =
+    view === 'all'
+      ? s.rows.map((x) => ({ ...x, label: sourceLabel(x), tag: KIND_LABEL[x.kind] }))
+      : s.creators.map((x) => ({ ...x, label: x.k, tag: '', answered: null as number | null }))
+  return (
+    <Card
+      title="Funnel by source"
+      sub="New accounts in this period by where they came from: their short link, or their quiz answer when there wasn't one. Trials, paying and proceeds are to date."
+      action={
+        <Pills
+          value={view}
+          onChange={setView}
+          options={[
+            { id: 'all', label: 'All sources' },
+            { id: 'creators', label: 'Creators named' },
+          ]}
+        />
+      }
+    >
+      {rows.length ? (
+        <table className="a-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th className="r">Accounts</th>
+              <th className="r">→ Trial</th>
+              <th className="r">→ Paying</th>
+              <th className="r">Paying</th>
+              <th className="r">Your proceeds</th>
+              <th className="r" title="Proceeds so far divided by accounts: what one sign-up from this source has been worth">
+                Per account
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={`${x.tag}-${x.k}`}>
+                <td>
+                  {x.label} {x.tag && <span className="faint small">· {x.tag}</span>}
+                  {x.answered ? <span className="faint small"> · {fmt.full(x.answered)} picked it in the quiz</span> : null}
+                </td>
+                <td className="r num">{fmt.full(x.signups)}</td>
+                <td className="r num">{fmt.pct(ratio(x.trials, x.signups))}</td>
+                <td className="r num">
+                  <b>{fmt.pct(ratio(x.paid, x.signups))}</b>
+                </td>
+                <td className="r num">{fmt.full(x.paid)}</td>
+                <td className="r num">{fmt.usd(x.proceeds)}</td>
+                <td className="r num">{x.signups ? fmt.usd(x.proceeds / x.signups) : '–'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="empty">{view === 'all' ? 'No sign-ups in this period.' : 'Nobody has named a creator yet.'}</div>
+      )}
+      {view === 'all' && s.other.length > 0 && (
+        <div className="a-note">
+          "Something else" answers: {s.other.slice(0, 12).map((o) => `${o.k} (${o.n})`).join(', ')}
+        </div>
+      )}
+      <div className="a-note">
+        The quiz only asks people who didn't come through a short link, so nobody is counted twice. Creator names are typed by people, so one creator can show up
+        spelled a few ways.
+      </div>
+    </Card>
   )
 }

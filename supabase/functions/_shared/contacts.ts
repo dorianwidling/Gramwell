@@ -34,6 +34,14 @@ const WIN: Record<string, string> = {
   'Proof that plants are enough': 'proof plants are enough',
   'Stop worrying about deficiencies': 'no more deficiency worries',
 }
+const HEARD_FROM: Record<string, string> = {
+  instagram: 'instagram',
+  creator: 'a creator',
+  friend: 'a friend',
+  'play-search': 'google play search',
+  'tiktok-youtube': 'tiktok or youtube',
+  other: 'something else',
+}
 const ACTIVITY: Record<string, string> = { desk: 'mostly sitting', light: 'lightly active', active: 'active', athlete: 'very active' }
 
 export interface ContactProfile {
@@ -46,6 +54,8 @@ export interface ContactProfile {
   subscription_status: string
   ghl_contact_id: string | null
   first_link?: string | null
+  heard_from?: string | null
+  heard_from_detail?: string | null
 }
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9 :-]/g, '').trim().slice(0, 60)
@@ -64,6 +74,9 @@ export function tagsFor(p: ContactProfile): string[] {
   if (p.platform) tags.push(`${TAG_PREFIX} platform: ${p.platform}`)
   // The short link they first came through (gramwell.app/go/<link>), to email people by where they found Gramwell.
   if (p.first_link) tags.push(`${TAG_PREFIX} source: ${p.first_link}`)
+  // Or, without a link, what they answered to "Who sent you?" in the quiz (and the creator's name, if they gave one).
+  else if (p.heard_from) tags.push(`${TAG_PREFIX} heard from: ${HEARD_FROM[p.heard_from] ?? p.heard_from}`)
+  if (p.heard_from === 'creator' && p.heard_from_detail) tags.push(`${TAG_PREFIX} creator: ${p.heard_from_detail}`)
   return [...new Set(tags.map(clean))]
 }
 

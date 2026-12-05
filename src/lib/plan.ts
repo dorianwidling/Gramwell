@@ -20,7 +20,13 @@ export interface Answers {
   units: 'metric' | 'imperial'
   /** Ticked "email me tips and offers" when creating the account. Unticked by default (CASL). */
   emailOptIn?: boolean
+  /** "Who sent you?" (asked only when they didn't come through one of our short links). */
+  heardFrom?: HeardFrom
+  /** The creator's name, or what "something else" was, if they typed it. */
+  heardFromName?: string
 }
+
+export type HeardFrom = 'instagram' | 'creator' | 'friend' | 'play-search' | 'tiktok-youtube' | 'other'
 
 export const EMPTY_ANSWERS: Answers = { avoid: [], struggles: [], wins: [], units: 'metric' }
 

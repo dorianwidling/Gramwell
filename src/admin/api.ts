@@ -100,6 +100,52 @@ export interface RecentRow {
   plan: string | null
   marketing_consent: boolean
 }
+export interface SourceRow {
+  /** 'link' (a short link), 'answer' (the quiz's "Who sent you?"), 'utm' (campaign tags) or 'unknown' */
+  kind: 'link' | 'answer' | 'utm' | 'unknown'
+  k: string
+  signups: number
+  trials: number
+  paid: number
+  revenue: number
+  proceeds: number
+  /** quiz answers given in the window, including people who didn't sign up */
+  answered?: number | null
+}
+export interface Sources {
+  rows: SourceRow[]
+  creators: Omit<SourceRow, 'kind' | 'answered'>[]
+  other: KN[]
+  answered: KN[]
+}
+export interface AiFeatureRow {
+  k: string
+  requests: number
+  users: number
+  cost: number
+  perRequest: number
+  inTokens: number
+  outTokens: number
+  perUserDay: number
+}
+export interface AiCosts {
+  days: number
+  months: number
+  cost: number
+  requests: number
+  users: number
+  paidCost: number
+  paidUsers: number
+  trialCost: number
+  trialUsers: number
+  otherCost: number
+  avgSubscribers: number
+  avgTrials: number
+  userMonth: { p50: number; p90: number; max: number }
+  features: AiFeatureRow[]
+  models: (KN & { cost: number })[]
+  series: { d: string; cost: number; coach: number }[]
+}
 export interface Report {
   bucket: 'day' | 'week'
   kpis: Kpis
@@ -122,6 +168,9 @@ export interface Report {
   cancelTiming: KN[]
   surveyList: SurveyRow[]
   recent: RecentRow[]
+  /** null until the source and AI-cost migration is applied */
+  sources: Sources | null
+  ai: AiCosts | null
 }
 export interface LinkDetail {
   link: Omit<LinkRow, 'clicks' | 'uniqueClicks' | 'allTimeClicks' | 'visitors' | 'signups' | 'trials' | 'paid' | 'revenue' | 'mrr'>

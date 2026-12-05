@@ -12,6 +12,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 // Only these quiz answers are kept; anything else in the request is dropped.
 const KEYS = ['goal', 'diet', 'avoid', 'struggles', 'wins', 'activity', 'sex', 'age', 'heightCm', 'weightKg', 'units'] as const
+// The quiz's "Who sent you?" choices. Saved in their own columns, next to the short link they came through.
+const HEARD_FROM = new Set(['instagram', 'creator', 'friend', 'play-search', 'tiktok-youtube', 'other'])
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -37,7 +39,7 @@ Deno.serve(async (req) => {
   const meta = (authUser?.user?.user_metadata ?? {}) as Record<string, string | undefined>
   const firstName = (meta.given_name ?? meta.full_name ?? meta.name ?? '').split(' ')[0]?.slice(0, 60) || null
 
-  const { data: existing } = await admin.from('contact_profiles').select('marketing_consent, anon_id').eq('user_id', user.id).maybeSingle()
+  const { data: existing } = await admin.from('contact_profiles').select('marketing_consent, anon_id, heard_from').eq('user_id', user.id).maybeSingle()
   const now = new Date().toISOString()
   const row: Record<string, unknown> = {
     user_id: user.id,
@@ -57,6 +59,13 @@ Deno.serve(async (req) => {
     row.utm_medium = str(at.utm_medium, 60)
     row.utm_campaign = str(at.utm_campaign, 80)
     row.first_seen_at = typeof at.firstSeen === 'number' && at.firstSeen < Date.now() + 60e3 ? new Date(at.firstSeen).toISOString() : null
+  }
+  // "Who sent you?" from the quiz (only asked when they didn't come through a short link). First answer wins.
+  const heard = body.answers?.heardFrom
+  if (!existing?.heard_from && typeof heard === 'string' && HEARD_FROM.has(heard)) {
+    row.heard_from = heard
+    const detail = body.answers?.heardFromName
+    row.heard_from_detail = (heard === 'creator' || heard === 'other') && typeof detail === 'string' ? detail.replace(/\s+/g, ' ').trim().slice(0, 60) || null : null
   }
   // Consent is only ever given here, never taken away: leaving the box unticked on a later sign-in
   // isn't a withdrawal. People withdraw with the unsubscribe link in every email.
