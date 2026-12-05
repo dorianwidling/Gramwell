@@ -28,6 +28,7 @@ const NAMES = new Set([
   'cancel_survey_view', // { source }
   'cancel_survey_submit', // { reason, kept }
   'save_offer_accept', // switched to yearly instead of cancelling
+  'source_answer', // { source }: the onboarding "Who sent you?" answer (never the typed name)
 ])
 const clip = (v: unknown, n: number) => (typeof v === 'string' && v ? v.slice(0, n) : null)
 const ID = /^[A-Za-z0-9_-]{8,64}$/

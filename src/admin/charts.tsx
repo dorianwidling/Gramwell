@@ -8,6 +8,8 @@ export const fmt = {
   usd: (v: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v),
   usdShort: (v: number) =>
     Math.abs(v) >= 10000 ? `$${new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(v)}` : `$${Math.round(v).toLocaleString()}`,
+  /** Small amounts like AI costs: $0.0042, $0.31, $12.40 */
+  usdFine: (v: number): string => (Math.abs(v) >= 1 ? fmt.usd(v) : v === 0 ? '$0' : `$${v.toFixed(Math.abs(v) < 0.01 ? 4 : Math.abs(v) < 0.1 ? 3 : 2)}`),
   pct: (v: number | null | undefined, digits = 1) => (v === null || v === undefined || !isFinite(v) ? '–' : `${(v * 100).toFixed(v >= 1 ? 0 : digits)}%`),
   date: (d: string, bucket: 'day' | 'week' = 'day') => {
     const dt = new Date(`${d}T12:00:00`)

@@ -1,6 +1,6 @@
 // Made-up numbers for previewing the dashboard (gramwell.app/admin?demo) before real data exists.
 // Every screen shows a "Sample data" banner while this is on.
-import type { Filters, LinkDetail, Person, Report, SeriesRow } from './api'
+import type { AiCosts, Filters, LinkDetail, Person, Report, SeriesRow, Sources } from './api'
 import { CANCEL_REASONS } from '../lib/cancelReasons'
 
 function rng(seed: number) {
@@ -100,9 +100,9 @@ export function demoReport(f: Filters): Report {
     }
   }
   const k = kp(1)
-  const steps = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'building', 'plan', 'account']
+  const steps = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'source', 'building', 'plan', 'account']
   let n = k.visitors
-  const drop = [1, 0.74, 0.95, 0.96, 0.97, 0.86, 0.97, 0.99, 0.98, 0.9]
+  const drop = [1, 0.74, 0.95, 0.96, 0.97, 0.86, 0.97, 0.99, 0.99, 0.98, 0.9]
   const reasonsW = [0.27, 0.19, 0.08, 0.13, 0.07, 0.09, 0.04, 0.05, 0.02, 0.04, 0.02]
   const surveysN = Math.max(12, k.surveys)
   const details = [
@@ -279,6 +279,89 @@ export function demoReport(f: Filters): Report {
         marketing_consent: r() < 0.58,
       }
     }),
+    sources: demoSources(k.signups, r),
+    ai: demoAi(f, s, r),
+  }
+}
+
+function demoSources(signups: number, r: () => number): Sources {
+  const row = (kind: 'link' | 'answer' | 'utm' | 'unknown', key: string, w: number, conv: number) => {
+    const n = Math.round(signups * w)
+    const trials = Math.round(n * (0.3 + r() * 0.1) * conv)
+    const paid = Math.round(trials * (0.4 + r() * 0.1))
+    const revenue = Math.round(paid * (0.62 * 49.99 + 0.38 * 7.99) * 100) / 100
+    return { kind, k: key, signups: n, trials, paid, revenue, proceeds: Math.round(revenue * 85) / 100, answered: kind === 'answer' ? Math.round(n * 1.35) : null }
+  }
+  const creator = (k: string, w: number, conv: number) => {
+    const { kind: _kind, answered: _a, ...x } = row('answer', k, w, conv)
+    return { ...x, k }
+  }
+  return {
+    rows: [
+      row('link', 'bio', 0.31, 1),
+      row('link', 'story', 0.19, 0.95),
+      row('answer', 'play-search', 0.12, 1.2),
+      row('answer', 'creator', 0.09, 1.35),
+      row('link', 'reel-tofu', 0.08, 0.9),
+      row('answer', 'instagram', 0.07, 0.85),
+      row('link', 'dm-protein', 0.06, 1.1),
+      row('answer', 'friend', 0.04, 1.4),
+      row('answer', 'tiktok-youtube', 0.02, 0.8),
+      row('unknown', 'unknown', 0.015, 0.7),
+      row('answer', 'other', 0.01, 0.9),
+    ].sort((a, b) => b.signups - a.signups),
+    creators: [creator('@plantpoweredjen', 0.035, 1.5), creator('vegan gains', 0.022, 1.3), creator('@tofu.tom', 0.014, 1.2), creator('(no name given)', 0.019, 1)],
+    other: [
+      { k: 'a podcast', n: 3 },
+      { k: 'reddit', n: 2 },
+    ],
+    answered: [],
+  }
+}
+
+function demoAi(f: Filters, s: SeriesRow[], r: () => number): AiCosts {
+  const days = Math.max(1, (Math.min(f.to.getTime(), Date.now()) - f.from.getTime()) / 864e5)
+  const subs = s.length ? s.reduce((a, x) => a + x.subscribers, 0) / s.length : 260
+  const series = s.map((x) => {
+    const coach = Math.round(x.subscribers * (0.034 + r() * 0.012) * 10000) / 10000
+    return { d: x.d, coach, cost: Math.round((coach * 1.45 + r() * 0.4) * 10000) / 10000 }
+  })
+  const cost = series.reduce((a, x) => a + x.cost, 0)
+  const coachCost = series.reduce((a, x) => a + x.coach, 0)
+  const feature = (k: string, c: number, perRequest: number, inTokens: number, outTokens: number, people: number, perUserDay: number) => ({
+    k,
+    cost: Math.round(c * 100) / 100,
+    requests: Math.round(c / perRequest),
+    users: Math.round(people),
+    perRequest,
+    inTokens,
+    outTokens,
+    perUserDay,
+  })
+  const rest = cost - coachCost
+  return {
+    days: Math.round(days * 10) / 10,
+    months: days / 30.44,
+    cost: Math.round(cost * 100) / 100,
+    requests: Math.round(coachCost / 0.0094 + rest / 0.012),
+    users: Math.round(subs * 0.78),
+    paidCost: Math.round(cost * 0.82 * 100) / 100,
+    paidUsers: Math.round(subs * 0.7),
+    trialCost: Math.round(cost * 0.16 * 100) / 100,
+    trialUsers: Math.round(subs * 0.24),
+    otherCost: Math.round(cost * 0.02 * 100) / 100,
+    avgSubscribers: Math.round(subs),
+    avgTrials: Math.round(subs * 0.13),
+    userMonth: { p50: 0.58, p90: 2.35, max: 6.1 },
+    features: [
+      feature('coach', coachCost, 0.0094, 2350, 310, subs * 0.61, 2.4),
+      feature('meal', rest * 0.46, 0.0215, 2900, 560, subs * 0.38, 1.7),
+      feature('label', rest * 0.21, 0.0081, 1650, 180, subs * 0.27, 1.3),
+      feature('suggest', rest * 0.19, 0.0073, 1200, 240, subs * 0.33, 1.1),
+      feature('recipe', rest * 0.14, 0.031, 3800, 1100, subs * 0.12, 1.2),
+    ],
+    models: [{ k: 'claude-opus-5-5', n: Math.round(coachCost / 0.0094 + rest / 0.012), cost: Math.round(cost * 100) / 100 }],
+    series,
   }
 }
 

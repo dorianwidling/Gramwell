@@ -25,6 +25,7 @@ export type EventName =
   | 'cancel_survey_view'
   | 'cancel_survey_submit'
   | 'save_offer_accept'
+  | 'source_answer'
 
 export interface Attribution {
   link?: string

@@ -9,7 +9,7 @@ import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
 import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
 import { EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
-import { track } from '../lib/analytics'
+import { getAttribution, track } from '../lib/analytics'
 import {
   buildPlan,
   cmToFtIn,
@@ -23,12 +23,13 @@ import {
   type Answers,
   type DietKind,
   type GoalKind,
+  type HeardFrom,
 } from '../lib/plan'
 
 /*
  * Onboarding, in the order that builds commitment:
  * 1. a promise, 2. small easy choices about them, 3. the pain in their words, 4. what changes when it's fixed,
- * 5. the numbers we need, 6. a visible "building your plan" moment, 7. their plan, with the gap closer working on it,
+ * 5. the numbers we need (and, if no link told us, one tap on who sent them), 6. a visible "building your plan" moment, 7. their plan, with the gap closer working on it,
  * 8. save it to an account. The paywall comes right after, framed around the plan they just built.
  */
 
@@ -60,7 +61,25 @@ const ACTIVITIES: { id: Activity; title: string; sub: string }[] = [
   { id: 'athlete', title: 'Very active', sub: 'Hard training most days or a physical job' },
 ]
 
-const STEPS = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'building', 'plan', 'account'] as const
+// "Who sent you?", for people who didn't come through one of our short links (Play Store search, a friend, a creator
+// who mentioned us without a link). One tap; only the two that need a name show a box for it.
+const SOURCES: { id: HeardFrom; title: string; ask?: string }[] = [
+  { id: 'instagram', title: 'Instagram' },
+  { id: 'creator', title: 'A creator I follow', ask: 'Who? Their name or @handle' },
+  { id: 'friend', title: 'A friend or family member' },
+  { id: 'play-search', title: 'Searching Google Play' },
+  { id: 'tiktok-youtube', title: 'TikTok or YouTube' },
+  { id: 'other', title: 'Something else', ask: 'Where? (optional)' },
+]
+
+/** True when a short link or campaign tag already says where they came from, so the question is skipped. */
+function sourceKnown() {
+  const at = getAttribution()
+  // Google Play fills in "google-play / organic" for store searches: that's exactly who we want to ask.
+  return !!at.link || (!!at.utm_source && at.utm_source !== 'google-play')
+}
+
+const STEPS = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'source', 'building', 'plan', 'account'] as const
 type Step = (typeof STEPS)[number]
 
 export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
@@ -89,6 +108,8 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
     return next
   }
   const go = (n: number, answers = a) => {
+    // Step over "Who sent you?" (either way) when a link already told us.
+    if (STEPS[n] === 'source' && sourceKnown()) n += n >= i ? 1 : -1
     setI(n)
     void saveOnboarding({ done: false, answers, step: n })
     window.scrollTo({ top: 0 })
@@ -162,6 +183,7 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
           ))}
         </Question>
       )}
+      {step === 'source' && <Source a={a} update={update} onNext={next} />}
       {step === 'building' && <Building onDone={() => next()} />}
       {step === 'plan' && <PlanReveal a={a} onNext={() => next()} />}
       {step === 'account' && <SaveAccount a={a} onSignedIn={onSignedIn} onNew={() => go(1)} />}
@@ -280,6 +302,43 @@ function Body({ a, update, onNext }: { a: Answers; update: (p: Partial<Answers>)
           placeholder={imperial ? '160' : '72'}
         />
       </label>
+    </Question>
+  )
+}
+
+function Source({ a, update, onNext }: { a: Answers; update: (p: Partial<Answers>) => Answers; onNext: (answers?: Answers) => void }) {
+  const pick = SOURCES.find((x) => x.id === a.heardFrom)
+  const choose = (id: HeardFrom) => {
+    const next = update({ heardFrom: id, heardFromName: id === a.heardFrom ? a.heardFromName : undefined })
+    track('source_answer', { source: id })
+    // One tap for most answers; a creator or "something else" gets a box for the name first.
+    if (!SOURCES.find((x) => x.id === id)?.ask) onNext(next)
+  }
+  return (
+    <Question
+      title="Who sent you our way?"
+      sub="One tap. It helps us thank the right people."
+      footer={pick?.ask ? <Continue onClick={() => onNext()} label={a.heardFromName?.trim() ? 'Continue' : 'Skip the name'} /> : undefined}
+    >
+      {SOURCES.map((x) => (
+        <Option key={x.id} title={x.title} on={a.heardFrom === x.id} onClick={() => choose(x.id)} />
+      ))}
+      {pick?.ask && (
+        <label className="ob-field mt-8">
+          <span>{pick.ask}</span>
+          <input
+            className="input"
+            autoFocus
+            maxLength={60}
+            autoCapitalize="words"
+            enterKeyHint="next"
+            value={a.heardFromName ?? ''}
+            onChange={(e) => update({ heardFromName: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && onNext()}
+            placeholder={pick.id === 'creator' ? '@plantpowered' : 'A blog, a podcast, a poster…'}
+          />
+        </label>
+      )}
     </Question>
   )
 }

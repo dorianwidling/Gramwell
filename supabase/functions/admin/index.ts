@@ -54,13 +54,21 @@ Deno.serve(async (req) => {
   switch (b.action) {
     case 'whoami':
       return json({ email: user.email })
-    case 'report':
-      return rpc('analytics_report', {
-        ...range(b),
-        p_link: typeof b.link === 'string' && b.link ? b.link : null,
-        p_platform: typeof b.platform === 'string' && b.platform ? b.platform : null,
-        p_sandbox: b.sandbox === true,
-      })
+    case 'report': {
+      const r = range(b)
+      const platform = typeof b.platform === 'string' && b.platform ? b.platform : null
+      const [main, sources, ai] = await Promise.all([
+        admin.rpc('analytics_report', { ...r, p_link: typeof b.link === 'string' && b.link ? b.link : null, p_platform: platform, p_sandbox: b.sandbox === true }),
+        // Funnel by source and AI costs cover everyone, whatever link is picked in the filters.
+        admin.rpc('analytics_sources', { p_from: r.p_from, p_to: r.p_to, p_platform: platform, p_sandbox: b.sandbox === true }),
+        admin.rpc('analytics_ai_costs', { ...r, p_sandbox: b.sandbox === true }),
+      ])
+      if (main.error) return json({ error: main.error.message }, 500)
+      // If the newer reports fail (migration not applied yet), the rest of the dashboard still loads.
+      if (sources.error) console.error('analytics_sources', sources.error)
+      if (ai.error) console.error('analytics_ai_costs', ai.error)
+      return json({ ...main.data, sources: sources.data ?? null, ai: ai.data ?? null })
+    }
     case 'link':
       if (typeof b.slug !== 'string') return json({ error: 'Which link?' }, 400)
       return rpc('analytics_link', { p_slug: b.slug, ...range(b) })
