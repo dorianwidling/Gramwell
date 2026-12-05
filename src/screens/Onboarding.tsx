@@ -9,6 +9,7 @@ import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
 import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
 import { EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
+import { track } from '../lib/analytics'
 import {
   buildPlan,
   cmToFtIn,
@@ -74,6 +75,10 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
       }),
     [],
   )
+  // Every screen seen, for the onboarding drop-off chart in the dashboard.
+  useEffect(() => {
+    if (a) track('onboarding_step', { step: STEPS[i], index: i })
+  }, [i, !!a]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return <div className="ob" />
 
   const step: Step = STEPS[i]
@@ -433,6 +438,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
       setMode('in')
       return setMsg('Check your email to confirm your account, then sign in here.')
     }
+    track(mode === 'up' ? 'sign_up' : 'sign_in', { method: 'email' })
     await finishOnboarding(answers)
     onSignedIn()
   }
@@ -443,6 +449,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
     try {
       const answers = await withOptIn()
       if (await signInWithGoogle()) {
+        track(newAccount ? 'sign_up' : 'sign_in', { method: 'google' })
         await finishOnboarding(answers)
         onSignedIn()
       }

@@ -1,0 +1,186 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/config'
+import { demoLink, demoPerson, demoReport } from './demo'
+
+// Same project and same saved session as the app, so being signed in on gramwell.app signs you in here too.
+export const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
+
+export const DEMO = new URLSearchParams(window.location.search).has('demo')
+export const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+export interface Kpis {
+  clicks: number
+  uniqueClicks: number
+  visitors: number
+  activeUsers: number
+  onboardingStarted: number
+  signups: number
+  paywallViews: number
+  trials: number
+  newPaid: number
+  renewals: number
+  revenue: number
+  refunds: number
+  proceeds: number
+  trialsEnded: number
+  trialsConverted: number
+  trialsPending: number
+  trialCancels: number
+  paidCancels: number
+  churned: number
+  billingIssues: number
+  surveys: number
+  mrr: number
+  subscribers: number
+  activeTrials: number
+  yearlySubs: number
+  monthlySubs: number
+  subscribersAtStart: number
+  mrrAtStart: number
+}
+export interface KN {
+  k: string
+  n: number
+}
+export interface AnswerRow extends KN {
+  trials: number
+  paid: number
+}
+export interface SeriesRow {
+  d: string
+  clicks: number
+  uniqueClicks: number
+  visitors: number
+  signups: number
+  trials: number
+  paid: number
+  revenue: number
+  churned: number
+  mrr: number
+  subscribers: number
+}
+export interface LinkRow {
+  slug: string
+  label: string | null
+  channel: string
+  campaign: string | null
+  destination: string
+  archived: boolean
+  created_at: string
+  clicks: number
+  uniqueClicks: number
+  allTimeClicks: number
+  visitors: number
+  signups: number
+  trials: number
+  paid: number
+  revenue: number
+  mrr: number
+}
+export interface SurveyRow {
+  at: string
+  reason: string
+  details: string | null
+  comeback: string | null
+  source: string | null
+  cancelled: boolean
+  link: string | null
+  plan: string | null
+  days: number | null
+}
+export interface RecentRow {
+  created_at: string
+  email: string | null
+  first_name: string | null
+  link: string | null
+  platform: string | null
+  goal: string | null
+  diet: string | null
+  status: string
+  plan: string | null
+  marketing_consent: boolean
+}
+export interface Report {
+  bucket: 'day' | 'week'
+  kpis: Kpis
+  previous: Kpis
+  funnel: { id: string; label: string; n: number }[]
+  steps: { step: string; n: number }[]
+  paywall: Record<'views' | 'chooseYearly' | 'chooseMonthly' | 'purchaseStart' | 'purchaseDone' | 'purchaseCancelled' | 'purchaseFailed' | 'toPlay' | 'startedYearly' | 'startedMonthly', number>
+  series: SeriesRow[]
+  links: LinkRow[]
+  direct: { visitors: number; signups: number }
+  clickDevices: KN[]
+  clickApps: KN[]
+  clickCountries: KN[]
+  platforms: KN[]
+  utm: KN[]
+  answers: Record<'goal' | 'diet' | 'activity' | 'struggles' | 'wins', AnswerRow[]>
+  cohorts: { week: string; signups: number; trials: number; paid: number; active: number }[]
+  reasons: (KN & { saved: number; yearly: number; monthly: number })[]
+  storeReasons: KN[]
+  cancelTiming: KN[]
+  surveyList: SurveyRow[]
+  recent: RecentRow[]
+}
+export interface LinkDetail {
+  link: Omit<LinkRow, 'clicks' | 'uniqueClicks' | 'allTimeClicks' | 'visitors' | 'signups' | 'trials' | 'paid' | 'revenue' | 'mrr'>
+  series: { d: string; clicks: number; uniqueClicks: number }[]
+  hours: { k: number; n: number }[]
+  devices: KN[]
+  apps: KN[]
+  countries: KN[]
+  referrers: KN[]
+}
+export interface Person {
+  profile: {
+    email: string
+    firstName: string | null
+    createdAt: string
+    platform: string | null
+    link: string | null
+    utm: string
+    goal: string | null
+    diet: string | null
+    struggles: string[] | null
+    wins: string[] | null
+    marketingConsent: boolean
+    status: string
+  }
+  subscription: { status: string; product_id: string | null; period_months: number | null; price_usd: number | null; trial_started_at: string | null; first_paid_at: string | null; cancelled_at: string | null; expires_at: string | null } | null
+  billing: { at: string; type: string; product: string | null; period: string | null; price: number | null; reason: string | null; environment: string | null }[]
+  surveys: { at: string; reason: string; details: string | null; comeback: string | null; cancelled: boolean }[]
+  events: { at: string; name: string; props: Record<string, unknown>; platform: string | null }[]
+}
+
+export interface Filters {
+  from: Date
+  to: Date
+  link: string
+  platform: string
+  sandbox: boolean
+}
+
+async function call<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await sb.functions.invoke('admin', { body })
+  if (error) {
+    // The function's own message ("isn't an admin", ...) is more useful than "non-2xx status".
+    const ctx = (error as { context?: Response }).context
+    const msg = ctx ? await ctx.json().then((j: { error?: string }) => j.error, () => null) : null
+    throw new Error(msg || error.message)
+  }
+  return data as T
+}
+
+const range = (f: Pick<Filters, 'from' | 'to'>) => ({ from: f.from.toISOString(), to: f.to.toISOString(), tz: TZ })
+
+export const api = {
+  whoami: () => (DEMO ? Promise.resolve({ email: 'demo' }) : call<{ email: string }>({ action: 'whoami' })),
+  report: (f: Filters) => (DEMO ? Promise.resolve(demoReport(f)) : call<Report>({ action: 'report', ...range(f), link: f.link || null, platform: f.platform || null, sandbox: f.sandbox })),
+  link: (slug: string, f: Filters) => (DEMO ? Promise.resolve(demoLink(slug, f)) : call<LinkDetail>({ action: 'link', slug, ...range(f) })),
+  person: (email: string) => (DEMO ? Promise.resolve(demoPerson(email)) : call<Person | null>({ action: 'person', email })),
+  saveLink: (l: { slug: string; destination: string; label?: string; channel?: string; campaign?: string; archived?: boolean; create?: boolean }) =>
+    DEMO ? Promise.resolve({ ok: true, slug: l.slug }) : call<{ ok: true; slug: string }>({ action: 'save-link', ...l }),
+}
+
+export const SHORT_BASE = 'https://gramwell.app/go/'

@@ -28,6 +28,8 @@ Deno.serve(async (req) => {
     marketingConsent?: boolean
     consentText?: string
     platform?: string
+    // where they first came from (the short link they tapped, utm tags), for the analytics dashboard
+    attribution?: { anon?: string; link?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; firstSeen?: number }
   }
   const answers = Object.fromEntries(KEYS.filter((k) => body.answers?.[k] !== undefined).map((k) => [k, body.answers![k]]))
 
@@ -35,7 +37,7 @@ Deno.serve(async (req) => {
   const meta = (authUser?.user?.user_metadata ?? {}) as Record<string, string | undefined>
   const firstName = (meta.given_name ?? meta.full_name ?? meta.name ?? '').split(' ')[0]?.slice(0, 60) || null
 
-  const { data: existing } = await admin.from('contact_profiles').select('marketing_consent').eq('user_id', user.id).maybeSingle()
+  const { data: existing } = await admin.from('contact_profiles').select('marketing_consent, anon_id').eq('user_id', user.id).maybeSingle()
   const now = new Date().toISOString()
   const row: Record<string, unknown> = {
     user_id: user.id,
@@ -45,6 +47,17 @@ Deno.serve(async (req) => {
     updated_at: now,
   }
   if (Object.keys(answers).length) row.answers = answers
+  // First touch only: a later sign-in from another device doesn't change where they came from.
+  const at = body.attribution
+  if (at && !existing?.anon_id && typeof at.anon === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(at.anon)) {
+    const str = (v: unknown, n: number) => (typeof v === 'string' && v ? v.slice(0, n) : null)
+    row.anon_id = at.anon
+    row.first_link = typeof at.link === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(at.link) ? at.link : null
+    row.utm_source = str(at.utm_source, 60)
+    row.utm_medium = str(at.utm_medium, 60)
+    row.utm_campaign = str(at.utm_campaign, 80)
+    row.first_seen_at = typeof at.firstSeen === 'number' && at.firstSeen < Date.now() + 60e3 ? new Date(at.firstSeen).toISOString() : null
+  }
   // Consent is only ever given here, never taken away: leaving the box unticked on a later sign-in
   // isn't a withdrawal. People withdraw with the unsubscribe link in every email.
   if (body.marketingConsent === true && !existing?.marketing_consent) {

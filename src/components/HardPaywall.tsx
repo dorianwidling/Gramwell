@@ -7,6 +7,8 @@ import { getSupabase } from '../lib/sync'
 import { getOnboarding } from '../lib/plan'
 import { APP_NAME, DISPLAY_PRICES, PLAY_URL, PRIVACY_URL, PRO_NAME, TERMS_URL, isNativeApp } from '../lib/brand'
 import { trialDays } from './ProSheets'
+import { getAttribution, track } from '../lib/analytics'
+import { CancelSurvey, useSubscriberState } from './CancelSurvey'
 
 /*
  * The hard paywall. Nothing in the app opens without an active subscription or trial.
@@ -86,7 +88,10 @@ export function HardPaywall() {
   const native = isNativeApp()
   const canBuy = purchasesAvailable()
 
+  const sub = useSubscriberState()
+  const [survey, setSurvey] = useState(false)
   useEffect(() => void getOnboarding().then((s) => setStruggles(s.answers.struggles)), [])
+  useEffect(() => track('paywall_view', { source: 'gate' }), [])
 
   useEffect(() => {
     const done = (list: Option[]) => {
@@ -176,7 +181,17 @@ export function HardPaywall() {
             </>
           ) : (
             options.map((o) => (
-              <button key={o.id} role="radio" className="plan pw-plan" aria-pressed={chosen === o.id} aria-checked={chosen === o.id} onClick={() => setChosen(o.id)}>
+              <button
+                key={o.id}
+                role="radio"
+                className="plan pw-plan"
+                aria-pressed={chosen === o.id}
+                aria-checked={chosen === o.id}
+                onClick={() => {
+                  if (chosen !== o.id) track('plan_select', { plan: o.kind })
+                  setChosen(o.id)
+                }}
+              >
                 {o.kind === 'annual' && <span className="pw-ribbon">Best value{save > 0 ? ` · save ${save}%` : ''}</span>}
                 <div className="grow" style={{ textAlign: 'left' }}>
                   <div style={{ fontWeight: 650 }}>
@@ -223,7 +238,17 @@ export function HardPaywall() {
         </div>
         <div className="row wrap gap-8 mt-8 tiny">
           {canBuy && (
-            <button className="link" disabled={busy} onClick={() => void run(restore, 'No active subscription found for this Google account.')}>
+            <button
+              className="link"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const ok = await restore()
+                  track('restore', { ok })
+                  return ok
+                }, 'No active subscription found for this Google account.')
+              }
+            >
               Restore purchases
             </button>
           )}
@@ -232,13 +257,18 @@ export function HardPaywall() {
           <button className="link" onClick={() => void signOut()}>
             Sign out
           </button>
+          {sub && sub.status === 'expired' && (
+            <button className="link" onClick={() => setSurvey(true)}>
+              Tell us why you left
+            </button>
+          )}
         </div>
       </div>
 
       <div className="ob-foot col gap-8">
         {purchasable ? (
           <>
-            <button className="btn btn-accent btn-block ob-cta" disabled={busy || !pick} onClick={() => pick?.pkg && void run(() => buy(pick.pkg!), '')}>
+            <button className="btn btn-accent btn-block ob-cta" disabled={busy || !pick} onClick={() => pick?.pkg && void run(() => purchase(pick), '')}>
               {busy ? <span className="spinner" /> : trial ? `Start my ${trial}-day free trial` : 'Subscribe'}
             </button>
             <div className="tiny faint center">{trial ? 'No charge today. Cancel any time.' : 'Cancel any time.'}</div>
@@ -247,7 +277,7 @@ export function HardPaywall() {
           <div className="small muted center">Purchases aren't set up in this build yet.</div>
         ) : (
           <>
-            <a className="btn btn-accent btn-block ob-cta" href={PLAY_URL} target="_blank" rel="noreferrer">
+            <a className="btn btn-accent btn-block ob-cta" href={playUrl()} target="_blank" rel="noreferrer" onClick={() => track('play_redirect')}>
               Start your free trial in the Android app
             </a>
             <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(async () => (await refreshPro()).pro, `No active ${PRO_NAME} on this account yet.`)}>
@@ -256,8 +286,30 @@ export function HardPaywall() {
           </>
         )}
       </div>
+      {survey && <CancelSurvey source="lapsed" onClose={() => setSurvey(false)} />}
     </div>
   )
+}
+
+/** Buys a plan, recording each step for the paywall conversion numbers. */
+async function purchase(o: Option): Promise<boolean> {
+  const plan = o.kind
+  track('purchase_start', { plan })
+  try {
+    const ok = await buy(o.pkg!)
+    track(ok ? 'purchase_success' : 'purchase_cancel', { plan })
+    return ok
+  } catch (e) {
+    track('purchase_error', { plan, message: String((e as Error).message ?? e).slice(0, 100) })
+    throw e
+  }
+}
+
+/** The Play listing, carrying the link they came from so the install is credited to it. */
+function playUrl(): string {
+  const { link } = getAttribution()
+  if (!link) return PLAY_URL
+  return `${PLAY_URL}&referrer=${encodeURIComponent(`gw=${link}&utm_source=gramwell-web`)}`
 }
 
 function TimelineRow({ icon, title, sub, on }: { icon: React.ReactNode; title: string; sub: string; on?: boolean }) {

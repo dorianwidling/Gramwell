@@ -45,6 +45,7 @@ export interface ContactProfile {
   marketing_consent: boolean
   subscription_status: string
   ghl_contact_id: string | null
+  first_link?: string | null
 }
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9 :-]/g, '').trim().slice(0, 60)
@@ -61,6 +62,8 @@ export function tagsFor(p: ContactProfile): string[] {
   for (const x of list(a.wins)) tags.push(`${TAG_PREFIX} wants: ${WIN[x] ?? x}`)
   if (typeof a.activity === 'string') tags.push(`${TAG_PREFIX} activity: ${ACTIVITY[a.activity] ?? a.activity}`)
   if (p.platform) tags.push(`${TAG_PREFIX} platform: ${p.platform}`)
+  // The short link they first came through (gramwell.app/go/<link>), to email people by where they found Gramwell.
+  if (p.first_link) tags.push(`${TAG_PREFIX} source: ${p.first_link}`)
   return [...new Set(tags.map(clean))]
 }
 

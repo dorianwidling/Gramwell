@@ -17,6 +17,8 @@ import { HardPaywall } from './components/HardPaywall'
 import { Onboarding, SaveAccount, finishOnboarding } from './screens/Onboarding'
 import { getOnboarding } from './lib/plan'
 import { flushProfile } from './lib/profile'
+import { track } from './lib/analytics'
+import { CancelSurveyPrompt } from './components/CancelSurvey'
 
 const TABS = [
   { id: 'today', label: 'Today', icon: CalendarDays, el: Today },
@@ -56,7 +58,10 @@ export default function App() {
 
   // Back from Google on the web: the page reloaded signed in, so save the plan they built before leaving.
   useEffect(() => {
-    if (pro.signedIn && onboarded === false) void finishOnboarding().then(() => setOnboarded(true))
+    if (pro.signedIn && onboarded === false) {
+      track('sign_up', { method: 'google' })
+      void finishOnboarding().then(() => setOnboarded(true))
+    }
     // Sign-up details that didn't reach the server last time (offline at sign-up) go now.
     if (pro.signedIn) void flushProfile()
   }, [pro.signedIn, onboarded])
@@ -114,6 +119,7 @@ function Main() {
         </nav>
       </div>
       <ProSheets />
+      <CancelSurveyPrompt />
     </>
   )
 }

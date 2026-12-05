@@ -4,6 +4,7 @@ import type { PurchasesPackage } from '@revenuecat/purchases-capacitor'
 import { Sheet } from './ui'
 import { buy, closePrompt, getPackages, purchasesAvailable, restore, usePro, usePrompt, type ProFeature } from '../lib/pro'
 import { APP_NAME, PRIVACY_URL, PRO_NAME, TERMS_URL, isNativeApp } from '../lib/brand'
+import { track } from '../lib/analytics'
 
 /** Renders the paywall or the AI consent screen when a feature asks for one. Mounted once in App. */
 export function ProSheets() {
@@ -38,6 +39,7 @@ function Paywall({ feature }: { feature?: ProFeature }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string>()
   const canBuy = purchasesAvailable() && pro.signedIn
+  useEffect(() => track('paywall_view', { source: 'sheet', feature: feature ?? 'none' }), [feature])
 
   useEffect(() => {
     if (!canBuy) return setPackages([])

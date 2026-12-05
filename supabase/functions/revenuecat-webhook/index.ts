@@ -4,6 +4,7 @@
 // Authorization header = the REVENUECAT_WEBHOOK_AUTH secret.
 import { ENTITLEMENT, refreshFromRevenueCat, storeEntitlement } from '../_shared/pro.ts'
 import { setSubscriptionStatus, type SubStatus } from '../_shared/contacts.ts'
+import { recordBillingEvent, type RCEvent } from '../_shared/billing.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -12,7 +13,7 @@ Deno.serve(async (req) => {
   if (!expected || req.headers.get('Authorization') !== expected) return new Response('unauthorized', { status: 401 })
 
   const { event } = (await req.json()) as {
-    event?: {
+    event?: RCEvent & {
       type: string
       app_user_id?: string
       original_app_user_id?: string
@@ -32,6 +33,8 @@ Deno.serve(async (req) => {
 
   const status = statusFor(event.type, event.period_type)
   try {
+    // Keep a copy for the analytics dashboard (revenue, MRR, trial conversion, churn). One row per event.
+    await recordBillingEvent([...ids][0] ?? null, event)
     for (const id of ids) {
       // Tell the email list (GoHighLevel) about trials, renewals, cancellations and expiries.
       if (status) await setSubscriptionStatus(id, status)

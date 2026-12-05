@@ -54,7 +54,23 @@ Every new account's email, quiz answers and subscription status go to GoHighLeve
 
 Tags each contact gets: `gramwell`, `gramwell status: signed-up | trial | subscriber | cancelled | billing-issue | expired` (only one at a time, kept current), `gramwell marketing-ok` (ticked the box), `gramwell goal: …`, `gramwell diet: …`, `gramwell avoids: …`, `gramwell struggle: …`, `gramwell wants: …`, `gramwell activity: …`, `gramwell platform: android | web`. Use "Contact Tag added" as a workflow trigger, for example `gramwell status: trial` for a welcome series.
 
-## 6. Launch day
+## 6. Analytics dashboard and short links
+Your private dashboard is at **gramwell.app/admin**: clicks on your Instagram links, the onboarding quiz step by step, sign-ups, the paywall, trials, paying subscribers, MRR, renewals, refunds, cancellations and why people cancel. Preview it with made-up numbers at **gramwell.app/admin?demo**.
+- [ ] GitHub → this repo → **Settings → Secrets and variables → Actions → New repository secret**: `ADMIN_EMAILS` = the email you sign in to Gramwell with (several? separate them with commas). Then **Actions → Deploy Supabase → Run workflow**.
+- [ ] Open gramwell.app/admin and sign in with that account (Google or email). Anyone else sees "Not an admin", and the data never leaves the server for them.
+- [ ] Supabase → **Authentication → URL Configuration → Redirect URLs**: add `https://gramwell.app/**` so Google sign-in comes back to the dashboard (without it, it lands on the app; just go to /admin again, you're signed in).
+- [ ] Links & QR → **New short link** for each post, story or DM campaign. It makes `gramwell.app/go/<name>` and a QR code (PNG for posts, SVG for print). Three are ready: `/go/bio`, `/go/story` and `/go/play`. Put `gramwell.app/go/bio` in your Instagram bio.
+- [ ] Test: open `gramwell.app/go/bio` on your phone. Within a minute, Links & QR shows the click.
+- [ ] RevenueCat webhook (section 4) on: that's where trials, renewals, revenue and cancellations come from. Google Play test purchases are hidden unless you tick **Test purchases** in the filters.
+- [ ] Play Console → **App content → Data safety**: add **App activity → App interactions** (collected, not shared, for Analytics), and **Device or other IDs** (collected, not shared, for Analytics). The privacy policy already describes it.
+
+How it's credited: whoever first came through a short link is tied to it from their first visit, through sign-up, trial and every payment. Links to gramwell.app carry `?gw=<name>`; links to Google Play pass it through the install referrer, which the app reads on first launch. The web paywall's "start your trial in the Android app" button passes it on too.
+
+Cancellation survey: Google Play does the cancelling, so Gramwell asks why when someone taps **Manage** in Settings (then sends them to Google Play, or they can keep their plan), once in the app right after they cancel, and on the paywall after a subscription ends. Answers are in the Churn tab.
+
+Privacy (PIPEDA): everything is first-party (no Google Analytics, Meta pixel or ad ids), click IPs are never stored, and food logs and body stats are never in the analytics. Account deletion removes the person's profile and unlinks their events.
+
+## 7. Launch day
 - [ ] Run Preflight check one last time: no ❌.
 - [ ] Promote the tested build to Production.
 - [ ] Link in bio and Instagram story ready to go.

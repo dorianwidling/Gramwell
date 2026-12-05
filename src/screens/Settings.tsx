@@ -8,6 +8,8 @@ import type { Goals } from '../lib/types'
 import { Household } from '../components/Household'
 import { APP_NAME, PRO_NAME, isNativeApp, publicOrigin } from '../lib/brand'
 import { hasAIConsent, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
+import { track } from '../lib/analytics'
+import { CancelSurvey, useSubscriberState } from '../components/CancelSurvey'
 
 export function Settings() {
   const goals = useGoals()
@@ -318,9 +320,7 @@ function ProCard() {
         ) : (
           pro.source === 'store' &&
           isNativeApp() && (
-            <a className="btn btn-soft btn-sm" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer">
-              Manage
-            </a>
+            <ManageButton />
           )
         )}
       </div>
@@ -393,5 +393,32 @@ function DeleteAccount() {
         </button>
       </div>
     </div>
+  )
+}
+
+/** Manage subscription: opens Google Play. Asks why first when they might be cancelling (answers go to the dashboard). */
+function ManageButton() {
+  const [survey, setSurvey] = useState(false)
+  const sub = useSubscriberState()
+  // Already cancelled: just Google Play (to resubscribe or check the date).
+  if (sub?.status === 'cancelled' || sub?.status === 'expired')
+    return (
+      <a className="btn btn-soft btn-sm" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" onClick={() => track('manage_subscription')}>
+        Manage
+      </a>
+    )
+  return (
+    <>
+      <button
+        className="btn btn-soft btn-sm"
+        onClick={() => {
+          track('manage_subscription')
+          setSurvey(true)
+        }}
+      >
+        Manage
+      </button>
+      {survey && <CancelSurvey source="manage" onClose={() => setSurvey(false)} />}
+    </>
   )
 }

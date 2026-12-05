@@ -60,6 +60,15 @@ jobs:
           else
             echo "No GoHighLevel keys yet; sign-ups are saved in Supabase and sent once the keys are added."
           fi
+      - name: Store who can open the analytics dashboard (if added)
+        env:
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          if [ -n "$ADMIN_EMAILS" ]; then
+            supabase secrets set --yes --project-ref "$PROJECT_REF" ADMIN_EMAILS="$ADMIN_EMAILS"
+          else
+            echo "::warning::No ADMIN_EMAILS secret yet, so nobody can open gramwell.app/admin. Add it (your email) and run this again."
+          fi
       - name: Deploy functions
         run: |
           supabase functions deploy import-recipe --yes --project-ref "$PROJECT_REF" --use-api
@@ -67,6 +76,8 @@ jobs:
           supabase functions deploy account --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy profile --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy revenuecat-webhook --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
+          supabase functions deploy track --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
+          supabase functions deploy admin --yes --project-ref "$PROJECT_REF" --use-api
       - name: Send waiting sign-ups to GoHighLevel
         env:
           GHL_API_TOKEN: ${{ secrets.GHL_API_TOKEN }}
