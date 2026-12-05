@@ -21,7 +21,10 @@ export function CoachSheet({ logs, total, goals, onClose }: { logs: LogEntry[]; 
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => void getKV<CoachTurn[]>('coachChat').then((c) => c && setChat(c)), [])
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [chat, busy])
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup and crash.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [chat, busy])
 
   function profile() {
     return {

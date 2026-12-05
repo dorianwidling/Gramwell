@@ -232,7 +232,8 @@ textarea.input { height: auto; padding: 12px 14px; resize: vertical; min-height:
 .badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11px; font-weight: 650; background: var(--surface-2); color: var(--ink-2); }
 .badge.warn { background: var(--warn-soft); color: color-mix(in srgb, var(--carbs) 70%, var(--ink)); }
 .badge.ok { background: var(--accent-soft); color: var(--accent); }
-.toast { position: fixed; left: 50%; bottom: calc(100px + var(--safe-bottom)); transform: translateX(-50%); z-index: 80; background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 999px; font-weight: 580; font-size: 14px; box-shadow: var(--shadow-lg); animation: up 0.2s ease; display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+.toast { position: fixed; left: 50%; bottom: calc(100px + var(--safe-bottom)); transform: translateX(-50%); z-index: 80; background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 18px; font-weight: 580; font-size: 14px; box-shadow: var(--shadow-lg); animation: up 0.2s ease; display: flex; gap: 12px; align-items: center; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
+.toast button { flex: none; white-space: nowrap; }
 .toast button { color: var(--bg); opacity: 0.7; font-weight: 650; }
 .spinner { width: 18px; height: 18px; border-radius: 99px; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
