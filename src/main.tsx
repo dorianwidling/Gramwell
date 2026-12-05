@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
@@ -33,8 +33,35 @@ if (Capacitor.isNativePlatform()) {
   })
 }
 
+/** If anything throws while rendering, show a way back instead of a blank screen. */
+class CrashScreen extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {}
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  componentDidCatch(error: Error) {
+    console.error('App crashed', error)
+  }
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="splash" style={{ padding: 24, textAlign: 'center' }}>
+        <div className="col gap-12" style={{ alignItems: 'center', maxWidth: 320 }}>
+          <div className="h2">Something went wrong</div>
+          <div className="small muted">Your log is saved on this device. Reload to carry on.</div>
+          <button className="btn btn-accent" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        </div>
+      </div>
+    )
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <CrashScreen>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 )
