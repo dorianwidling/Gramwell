@@ -63,3 +63,13 @@ Google Cloud needs one **Web** OAuth client (its ID goes in `brand.config.json` 
 | Play App Signing | Play Console → Test and release → App integrity → App signing | Google re-signs Play Store installs with this one |
 
 If sign-in fails with `[28444] Developer console is not set up correctly`, the SHA-1 or package name of the installed build isn't registered yet.
+
+## Oura (hidden for now)
+
+The Oura connection is built (`supabase/functions/oura`, Trends → Calories burned) but hidden with `"ouraEnabled": false` in `brand.config.json`. To turn it on:
+
+1. Register an app at Oura's developer portal (cloud.ouraring.com → API applications). Redirect URI: `https://<project ref>.supabase.co/functions/v1/oura/callback`. Scope: `daily`.
+2. Add the GitHub secrets `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET`, then run **Deploy Supabase**.
+3. Set `"ouraEnabled": true`.
+
+New Oura apps only work for a handful of test users until Oura approves them, so apply for approval before showing it to everyone.

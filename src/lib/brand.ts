@@ -17,3 +17,5 @@ export const DISPLAY_PRICES: { currency: string; monthly: number; annual: number
 export const PLAY_URL = `https://play.google.com/store/apps/details?id=${brand.appId}`
 /** The Web OAuth client ID from Google Cloud. Empty hides "Continue with Google". It's public, not a secret. */
 export const GOOGLE_WEB_CLIENT_ID: string = brand.googleWebClientId
+/** Oura needs an approved Oura API app before it works for everyone (see ANDROID.md). Hidden until then. */
+export const OURA_ENABLED: boolean = !!brand.ouraEnabled

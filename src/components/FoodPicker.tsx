@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, Camera, Check, ChevronRight, Plus, ScanBarcode, ScanText, Search, Star, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeft, BookOpen, Camera, Check, ChevronRight, Minus, Plus, ScanBarcode, ScanText, Search, Star, UtensilsCrossed } from 'lucide-react'
 import { DetailLine, MacroLine, NumberInput, Sheet, useToast } from './ui'
 import { Scanner } from './Scanner'
 import { FoodEditor } from './FoodEditor'
@@ -13,6 +13,7 @@ import { fmtG, forGrams } from '../lib/nutrition'
 import { MEAL_LABEL, MEAL_SLOTS, type Food, type LogItem, type MealSlot } from '../lib/types'
 import { ensureAI, usePro } from '../lib/pro'
 import { ScoreBadge } from './ui'
+import { countLabel, pieceOf } from '../lib/pieces'
 
 type PickFood = Food & { isRecipe?: boolean }
 
@@ -322,12 +323,24 @@ function AmountView({
   initialGrams?: number
   onConfirm: (grams: number) => void
 }) {
-  const [grams, setGrams] = useState<number>(initialGrams ?? food.portions?.[0]?.grams ?? 100)
+  const piece = food.isRecipe ? null : pieceOf(food)
+  const [grams, setGrams] = useState<number>(initialGrams ?? (piece ? piece.grams : (food.portions?.[0]?.grams ?? 100)))
+  // Count-friendly foods (nuggets, patties, eggs) open in pieces; you can switch to grams any time.
+  const [byCount, setByCount] = useState(!!piece && (!initialGrams || Math.abs(initialGrams / piece.grams - Math.round(initialGrams / piece.grams)) < 0.05))
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (initialGrams) return
     void getKV<number>(`lastGrams.${food.id}`).then((g) => g && setGrams(g))
+    if (piece) void getKV<boolean>(`byCount.${food.id}`).then((v) => v !== undefined && v !== null && setByCount(v))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [food.id, initialGrams])
+  const switchMode = (v: boolean) => {
+    setByCount(v)
+    void setKV(`byCount.${food.id}`, v)
+    if (v && piece) setGrams(Math.max(1, Math.round(grams / piece.grams)) * piece.grams)
+  }
+  const count = piece ? Math.round((grams / piece.grams) * 10) / 10 : 0
+  const setCount = (n: number) => piece && setGrams(Math.round(Math.max(0, n) * piece.grams * 10) / 10)
   const m = forGrams(food.per100, grams)
   const quick = [50, 100, 150, 200]
   return (
@@ -336,6 +349,35 @@ function AmountView({
         <div className="h2">{food.name}</div>
         {food.brand && <div className="small muted">{food.brand}</div>}
       </div>
+      {piece && (
+        <div className="seg" style={{ alignSelf: 'center', marginBottom: -8 }}>
+          <button aria-pressed={byCount} onClick={() => switchMode(true)}>Pieces</button>
+          <button aria-pressed={!byCount} onClick={() => switchMode(false)}>Grams</button>
+        </div>
+      )}
+      {piece && byCount ? (
+        <div>
+          <div className="count-input">
+            <button className="icon-btn" aria-label="One less" disabled={count <= 0.5} onClick={() => setCount(count > 1 ? Math.ceil(count) - 1 : 0.5)}>
+              <Minus />
+            </button>
+            <NumberInput value={count} onChange={setCount} className="" autoFocus ariaLabel={`Number of ${piece.name}`} style={{ width: `${Math.max(1, String(count).length) * 0.62 + 0.3}em` }} />
+            <button className="icon-btn" aria-label="One more" onClick={() => setCount(Math.floor(count) + 1)}>
+              <Plus />
+            </button>
+          </div>
+          <div className="small muted center" style={{ marginTop: -4 }}>
+            {countLabel(count, piece.name).replace(/^[\d.]+ /, '')} · {fmtG(grams)} g
+          </div>
+          <div className="chips mt-16" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+            {[1, 2, 3, 4, 6].map((n) => (
+              <button key={n} className="chip" aria-pressed={count === n} onClick={() => setCount(n)}>
+                {countLabel(n, piece.name)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <div>
         <div className="gram-input">
           <NumberInput value={grams} onChange={setGrams} className="" autoFocus ariaLabel="Grams" style={{ width: `${Math.max(1, String(grams).length) * 0.62 + 0.3}em` }} />
@@ -354,6 +396,7 @@ function AmountView({
           ))}
         </div>
       </div>
+      )}
       <div className="card flat" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', textAlign: 'center', padding: '16px 8px' }}>
         {(
           [

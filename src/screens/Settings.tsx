@@ -5,6 +5,7 @@ import { saveDiet, saveGoals, useDiet, useGoals } from '../lib/hooks'
 import { db, getKV, setKV } from '../lib/db'
 import { getSupabase, onSyncState, syncConfigured, syncNow, type SyncState } from '../lib/sync'
 import type { Goals } from '../lib/types'
+import { macrosFromCalories } from '../lib/plan'
 import { Household } from '../components/Household'
 import { APP_NAME, PRO_NAME, isNativeApp, publicOrigin } from '../lib/brand'
 import { hasAIConsent, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
@@ -70,8 +71,14 @@ export function Settings() {
           Your macros add up to {Math.round(macroKcal).toLocaleString()} kcal
           {Math.abs(macroKcal - g.kcal) > 50 && ` (${macroKcal > g.kcal ? '+' : ''}${Math.round(macroKcal - g.kcal)} vs. your calorie target)`}.
         </div>
-        <div className="row">
-          <button className="btn btn-soft btn-sm" onClick={() => setG({ ...g, kcal: Math.round(macroKcal) })}>
+        <div className="small faint" style={{ marginTop: -8 }}>
+          Know your calories but not your macros? Enter calories, tap Set macros from calories (it keeps your protein target), then adjust anything before saving.
+        </div>
+        <div className="row wrap gap-8">
+          <button className="btn btn-soft btn-sm" disabled={!g.kcal} onClick={() => setG({ ...g, ...macrosFromCalories(g.kcal, g.protein), fiber: g.fiber ?? macrosFromCalories(g.kcal, g.protein).fiber })}>
+            Set macros from calories
+          </button>
+          <button className="btn btn-ghost btn-sm" onClick={() => setG({ ...g, kcal: Math.round(macroKcal) })}>
             Set calories from macros
           </button>
           <div className="grow" />
