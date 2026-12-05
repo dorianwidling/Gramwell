@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import type { AnswerRow, Report } from './api'
+import { Bars, Funnel, Split, fmt, ratio } from './charts'
+import { ACTIVITY_LABEL, Card, GOAL_LABEL, PageHead, Pills, STEP_LABEL, Stat } from './parts'
+
+type AnswerKey = 'goal' | 'diet' | 'struggles' | 'wins' | 'activity'
+const ANSWER_TABS: { id: AnswerKey; label: string }[] = [
+  { id: 'goal', label: 'Goal' },
+  { id: 'struggles', label: 'Struggles' },
+  { id: 'wins', label: 'Wants' },
+  { id: 'diet', label: 'Diet' },
+  { id: 'activity', label: 'Activity' },
+]
+
+export function FunnelPage({ r }: { r: Report }) {
+  const [ans, setAns] = useState<AnswerKey>('goal')
+  const pw = r.paywall
+  const steps = r.steps
+  return (
+    <>
+      <PageHead title="Funnel" sub="From a tap on Instagram to a paying subscriber. Counted as people (installs), not page views." />
+
+      <div className="a-grid-2">
+        <Card title="The whole funnel" sub="Step-to-step conversion, and the share of everyone who started">
+          <Funnel steps={r.funnel} />
+          <div className="a-note">
+            Without a short link (typed in, shared, store search): {fmt.full(r.direct.visitors)} visitors and {fmt.full(r.direct.signups)} sign-ups. Trials and
+            payments come from Google Play, so they're counted per account.
+          </div>
+        </Card>
+        <Card title="Onboarding quiz" sub="People who saw each screen, and how many dropped there">
+          {steps.length ? (
+            <div className="a-steps">
+              {steps.map((s, i) => {
+                const next = steps[i + 1]
+                const drop = next ? 1 - next.n / (s.n || 1) : null
+                const max = steps[0].n || 1
+                return (
+                  <div key={s.step} className="a-step">
+                    <div className="a-step-label">{STEP_LABEL[s.step] ?? s.step}</div>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{ width: `${Math.max(0.6, (s.n / max) * 100)}%` }} />
+                      <span className="bar-val num">{fmt.full(s.n)}</span>
+                    </div>
+                    <div className={`a-step-drop num ${drop !== null && drop > 0.15 ? 'warn' : 'faint'}`}>{drop !== null && drop > 0 ? `−${fmt.pct(drop)}` : ''}</div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="empty">No onboarding visits yet.</div>
+          )}
+        </Card>
+      </div>
+
+      <Card title="Paywall" sub="What people do once they reach the paywall">
+        <div className="a-stats compact">
+          <Stat label="Saw the paywall" value={fmt.n(pw.views)} />
+          <Stat label="Tapped start trial" value={fmt.n(pw.purchaseStart)} sub={`${fmt.pct(ratio(pw.purchaseStart, pw.views))} of viewers`} />
+          <Stat label="Finished purchase" value={fmt.n(pw.purchaseDone)} sub={`${fmt.pct(ratio(pw.purchaseDone, pw.purchaseStart))} of those who tapped`} />
+          <Stat label="Backed out at Google" value={fmt.n(pw.purchaseCancelled)} upIsGood={false} sub={pw.purchaseFailed ? `${fmt.n(pw.purchaseFailed)} errors` : 'no errors'} />
+          <Stat label="Sent from web to Play" value={fmt.n(pw.toPlay)} sub="web paywall → Android app" />
+        </div>
+        <div className="a-grid-2 mt">
+          <div>
+            <div className="a-mini-title">Plan started</div>
+            <Split a={{ label: 'Yearly', n: pw.startedYearly }} b={{ label: 'Monthly', n: pw.startedMonthly }} />
+          </div>
+          <div>
+            <div className="a-mini-title">Plan tapped on the paywall</div>
+            <Split a={{ label: 'Switched to yearly', n: pw.chooseYearly }} b={{ label: 'Switched to monthly', n: pw.chooseMonthly }} />
+            <div className="a-note">Yearly is preselected, so these only count taps that changed the choice.</div>
+          </div>
+        </div>
+      </Card>
+
+      <Card title="Who converts" sub="New accounts by quiz answer, and how many went on to a trial and to paying" action={<Pills value={ans} onChange={setAns} options={ANSWER_TABS} />}>
+        <AnswerTable rows={r.answers[ans]} kind={ans} />
+      </Card>
+
+      <div className="a-grid-2">
+        <Card title="Weekly sign-up cohorts" sub="Of each week's new accounts: trial, paying, still paying today">
+          {r.cohorts.length ? (
+            <table className="a-table">
+              <thead>
+                <tr>
+                  <th>Week of</th>
+                  <th className="r">Sign-ups</th>
+                  <th className="r">Trial</th>
+                  <th className="r">Paid</th>
+                  <th className="r">Still paying</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.cohorts.map((c) => (
+                  <tr key={c.week}>
+                    <td>{new Date(`${c.week}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</td>
+                    <td className="r num">{fmt.full(c.signups)}</td>
+                    <Heat v={ratio(c.trials, c.signups)} />
+                    <Heat v={ratio(c.paid, c.signups)} />
+                    <Heat v={ratio(c.active, c.signups)} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="empty">No sign-ups in this period.</div>
+          )}
+        </Card>
+        <Card title="Where visitors come from">
+          <div className="a-mini-title">Platform</div>
+          <Bars rows={r.platforms.map((x) => ({ key: x.k, label: x.k === 'web' ? 'Web (gramwell.app)' : x.k === 'android' ? 'Android app' : x.k, value: x.n }))} empty="No visitors yet." />
+          {r.utm.length > 0 && (
+            <>
+              <div className="a-mini-title mt">Campaign tags (utm)</div>
+              <Bars rows={r.utm.map((x) => ({ key: x.k, label: x.k, value: x.n }))} />
+            </>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}
+
+function Heat({ v }: { v: number | null }) {
+  return (
+    <td className="r num heat" style={{ ['--h' as string]: v ?? 0 }}>
+      {fmt.pct(v, 0)}
+    </td>
+  )
+}
+
+function AnswerTable({ rows, kind }: { rows: AnswerRow[]; kind: AnswerKey }) {
+  if (!rows.length) return <div className="empty">No answers in this period.</div>
+  const label = (k: string) => (kind === 'goal' ? (GOAL_LABEL[k] ?? k) : kind === 'activity' ? (ACTIVITY_LABEL[k] ?? k) : k)
+  const total = rows.reduce((a, x) => a + x.n, 0)
+  const best = Math.max(...rows.filter((x) => x.n >= 10).map((x) => x.paid / x.n), 0)
+  return (
+    <table className="a-table">
+      <thead>
+        <tr>
+          <th>Answer</th>
+          <th className="r">Accounts</th>
+          <th className="r">→ Trial</th>
+          <th className="r">→ Paying</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((x) => (
+          <tr key={x.k}>
+            <td>
+              {label(x.k)} {x.n >= 10 && x.paid / x.n === best && best > 0 && <span className="a-badge">best</span>}
+              {kind !== 'struggles' && kind !== 'wins' && <span className="faint small"> · {fmt.pct(x.n / total, 0)}</span>}
+            </td>
+            <td className="r num">{fmt.full(x.n)}</td>
+            <td className="r num">{fmt.pct(ratio(x.trials, x.n))}</td>
+            <td className="r num">
+              <b>{fmt.pct(ratio(x.paid, x.n))}</b>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

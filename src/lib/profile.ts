@@ -5,6 +5,7 @@ import { getKV, setKV } from './db'
 import { getSupabase } from './sync'
 import type { Answers } from './plan'
 import { APP_NAME } from './brand'
+import { anonId, getAttribution, type Attribution } from './analytics'
 
 /** The exact opt-in wording. It's stored with each consent, as Canada's anti-spam law (CASL) requires. */
 export const EMAIL_OPT_IN_TEXT = `Email me protein tips, recipes and offers from ${APP_NAME}. Unsubscribe anytime.`
@@ -14,6 +15,7 @@ interface Pending {
   marketingConsent: boolean
   consentText: string
   platform: string
+  attribution?: Attribution & { anon: string }
 }
 
 export async function queueProfile(a: Answers) {
@@ -23,6 +25,8 @@ export async function queueProfile(a: Answers) {
     marketingConsent: emailOptIn === true,
     consentText: EMAIL_OPT_IN_TEXT,
     platform: Capacitor.getPlatform(),
+    // Where they came from (short link, utm tags), so trials and revenue are credited to it in the dashboard.
+    attribution: { ...getAttribution(), anon: anonId() },
   } satisfies Pending)
   await flushProfile()
 }

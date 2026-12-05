@@ -10,7 +10,7 @@ export default defineConfig({
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   build: {
     rollupOptions: {
-      input: { main: 'index.html', privacy: 'privacy.html', terms: 'terms.html', 'delete-account': 'delete-account.html' },
+      input: { main: 'index.html', privacy: 'privacy.html', terms: 'terms.html', 'delete-account': 'delete-account.html', admin: 'admin.html' },
     },
   },
   plugins: [
@@ -53,6 +53,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        // Short links, the admin dashboard and server functions must reach the network, not the app shell.
+        navigateFallbackDenylist: [/^\/go\//, /^\/admin/, /^\/api\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/(world|search)\.openfoodfacts\.org\/.*/,

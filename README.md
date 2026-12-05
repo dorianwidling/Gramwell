@@ -24,6 +24,16 @@ Gramwell is subscription-only: $49.99 a year (with a 7-day free trial) or $7.99 
 
 The gate lives in `src/App.tsx`. The paywall's fallback prices and the welcome screen's social proof line are in `brand.config.json` (`displayPrices`, `socialProof`). AI features are also checked on the server (`supabase/functions/_shared/pro.ts`, coach 10 questions a day); the rest of the gate is in the app.
 
+## Analytics dashboard and short links
+
+Private to the people in the `ADMIN_EMAILS` secret, at **gramwell.app/admin** (`?demo` shows made-up numbers). Setup is in LAUNCH.md section 6.
+
+- **Short links + QR codes**: `gramwell.app/go/<name>` → `api/go.ts` (Vercel function) records the click with `record_link_click` and redirects, tagging gramwell.app links with `?gw=<name>` and Play links with an install referrer.
+- **App events**: `src/lib/analytics.ts` (first open, quiz screens, sign-up, paywall, purchase taps) → `track` Edge Function → `analytics_events`. First-touch link is saved with the sign-up (`contact_profiles.first_link`).
+- **Billing**: the RevenueCat webhook stores every event in `billing_events` and keeps `subscriber_state` current (`supabase/functions/_shared/billing.ts`). MRR, trial conversion, refunds and churn are worked out from these.
+- **Cancellation survey**: `src/components/CancelSurvey.tsx` → `cancellation_surveys`.
+- **Reports**: SQL in `supabase/migrations/20261205100100_analytics_reports.sql`, served by the `admin` Edge Function to `src/admin/`.
+
 ## Stack
 
 React + Vite PWA, Dexie (offline-first), Supabase (auth, sync, Edge Functions), Capacitor for Android, RevenueCat for Google Play billing. Claude is called only from the `import-recipe` Edge Function; the Anthropic key is a Supabase function secret.

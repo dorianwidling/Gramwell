@@ -5,6 +5,9 @@ import App from './App'
 import { Capacitor } from '@capacitor/core'
 import { App as NativeApp } from '@capacitor/app'
 import { registerSW } from 'virtual:pwa-register'
+import { startAnalytics } from './lib/analytics'
+
+startAnalytics()
 
 // Web/PWA only: keep the installed app current: check for a new version on launch, whenever the
 // app comes back to the foreground, and hourly; reload as soon as one is ready.
