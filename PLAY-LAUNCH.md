@@ -64,6 +64,12 @@ Test purchase:
 - [ ] [Dorian] `ADMIN_EMAILS`, `GHL_API_TOKEN`, `GHL_LOCATION_ID` set.
 - [ ] [Claude] Preflight check all green.
 
+Test in-app bug reports and feature requests (before the closed test, so testers can use it):
+- [ ] [Dorian] Merge PR 15 (in-app bug reports and feature requests).
+- [ ] [Dorian] Amazon SES email per LAUNCH.md section 8: `gramwell-reports` IAM user, secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`, variables `AWS_SES_REGION` and `SES_FROM_EMAIL`, then Deploy Supabase. Preflight shows "Amazon SES keys are deployed".
+- [ ] [Dorian] Send a real bug report and a real feature request, each with a screenshot, from all three entry points: Settings → Help & feedback, Report a problem on the paywall, Trouble signing in? Tell us on the sign-in screen. At least one while signed out or without a subscription.
+- [ ] [Together] gramwell.app/admin → Feedback: each report has device info and its screenshot, the email arrived, status changes (In progress, Done) stick, and Reply works.
+
 ## Phase 5: Store listing and App content
 - [ ] [Claude] Short (80) and full (4,000) descriptions; no invented user counts or medical claims.
 - [ ] [Claude] Feature graphic 1024×500 and 4–8 phone screenshots with captions.
