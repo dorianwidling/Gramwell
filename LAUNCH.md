@@ -76,3 +76,24 @@ Privacy (PIPEDA): everything is first-party (no Google Analytics, Meta pixel or 
 - [ ] Run Preflight check one last time: no ❌.
 - [ ] Promote the tested build to Production.
 - [ ] Link in bio and Instagram story ready to go.
+
+## 8. Bug reports and feature requests
+People send them from **Settings → Help & feedback** (Report a bug / Request a feature), from **Report a problem** on the paywall, and from **Trouble signing in? Tell us** on the sign-in screen, so it works without a subscription and without an account. They write what happened and can add a screenshot. The app version, phone model, Android version, platform, screen size, language, which screen they were on, their account email and subscription status come along automatically. Never their food log.
+
+Each report shows in the dashboard's **Feedback** tab (gramwell.app/admin#feedback) with a status (New, In progress, Done), a private note, a Reply button that opens an email to them, and the screenshot. The tab shows how many are new. Each new report is also emailed to you through Amazon SES (reply to that email to answer the person directly).
+
+Email setup (Amazon SES, about 10 minutes; reports are saved even before this is done):
+- [ ] AWS console → **Amazon SES** → pick your region (the same one your GoHighLevel sending uses is fine, e.g. `ca-central-1`) → **Identities**: make sure `gramwell.app` (or the address you send from) is verified. If your SES account is still in the sandbox, also verify the address that receives the reports (your ADMIN_EMAILS address); the sandbox can send to verified addresses, which is all this needs.
+- [ ] **IAM** → Users → Create user `gramwell-reports` (no console access) → Attach a policy that only allows sending:
+  ```json
+  { "Version": "2012-10-17", "Statement": [{ "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "*" }] }
+  ```
+  Then **Security credentials → Create access key** (type "Application running outside AWS").
+- [ ] GitHub → this repo → Settings → Secrets and variables → Actions:
+  - Secrets: `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`.
+  - Variables: `AWS_SES_REGION` (e.g. `ca-central-1`) and `SES_FROM_EMAIL` (e.g. `Gramwell <reports@gramwell.app>`).
+  - Optional secret `FEEDBACK_NOTIFY_EMAILS`: who gets the emails, if not the people in `ADMIN_EMAILS`.
+- [ ] **Actions → Deploy Supabase → Run workflow.** Preflight check shows ✅ "Amazon SES keys are deployed".
+- [ ] Test: in the app, Settings → Report a bug → Send. Within a minute it's in the Feedback tab and your inbox. If the email doesn't arrive, the report in the dashboard says why ("Email to you failed: …").
+
+Limits: 10 reports a day per account, 5 per install when signed out (100 a day in total for signed-out reports), so nobody can flood your inbox. Screenshots are kept in a private storage bucket and only opened through short-lived links. Deleting an account deletes that person's reports and screenshots.

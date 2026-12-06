@@ -1,6 +1,6 @@
 // Made-up numbers for previewing the dashboard (gramwell.app/admin?demo) before real data exists.
 // Every screen shows a "Sample data" banner while this is on.
-import type { AiCosts, Filters, LinkDetail, Person, Report, SeriesRow, Sources } from './api'
+import type { AiCosts, FeedbackList, FeedbackRow, FeedbackStatus, Filters, LinkDetail, Person, Report, SeriesRow, Sources } from './api'
 import { CANCEL_REASONS } from '../lib/cancelReasons'
 
 function rng(seed: number) {
@@ -281,6 +281,7 @@ export function demoReport(f: Filters): Report {
     }),
     sources: demoSources(k.signups, r),
     ai: demoAi(f, s, r),
+    feedbackNew: 3,
   }
 }
 
@@ -436,4 +437,34 @@ export function demoPerson(email: string): Person {
       { at: iso(41), name: 'first_open', props: {}, platform: 'web' },
     ],
   }
+}
+
+const FEEDBACK: Omit<FeedbackRow, 'id' | 'at' | 'updated_at' | 'user_id' | 'screenshot_url' | 'emailed_at' | 'email_error' | 'viewport' | 'locale'>[] = [
+  { kind: 'bug', status: 'new', message: 'Scanning the barcode on my Silk soy milk shows "not found" but it is definitely on Open Food Facts.', email: 'maya.t@example.com', app_version: '1.0.57 (57)', platform: 'android', os: 'Android 14', device: 'Pixel 7', source: 'settings', screen: 'today', plan_status: 'trial', note: null },
+  { kind: 'feature', status: 'new', message: 'Could you add a widget for the home screen with protein left today?', email: 'jordan@example.com', app_version: '1.0.57 (57)', platform: 'android', os: 'Android 15', device: 'SM-S921W', source: 'settings', screen: 'settings', plan_status: 'active', note: null },
+  { kind: 'bug', status: 'new', message: "Google sign-in spins forever on my phone, can't get past the welcome screen.", email: null, app_version: '1.0.55 (55)', platform: 'android', os: 'Android 13', device: 'moto g power', source: 'sign-in', screen: 'sign-in', plan_status: 'signed-out', note: null },
+  { kind: 'bug', status: 'in_progress', message: 'The coach answer gets cut off at the bottom on my small phone.', email: 'sam@example.com', app_version: '1.0.54 (54)', platform: 'android', os: 'Android 12', device: 'Galaxy A13', source: 'settings', screen: 'today', plan_status: 'active', note: 'Reproduced on 360px wide. Fix in next build.' },
+  { kind: 'feature', status: 'in_progress', message: 'Please add more Indian dishes: dal makhani, chana masala, palak tofu.', email: 'priya@example.com', app_version: '1.0.54 (54)', platform: 'web', os: 'macOS', device: 'Safari', source: 'settings', screen: 'recipes', plan_status: 'active', note: 'Adding 6 recipes.' },
+  { kind: 'bug', status: 'done', message: 'Paywall said $7.99 but Play charged CA$10.99?', email: 'lee@example.com', app_version: '1.0.50 (50)', platform: 'android', os: 'Android 14', device: 'Pixel 8a', source: 'paywall', screen: 'paywall', plan_status: 'none', note: 'Store price in local currency; replied.' },
+  { kind: 'feature', status: 'done', message: 'Dark mode please!', email: 'alex@example.com', app_version: '1.0.48 (48)', platform: 'android', os: 'Android 14', device: 'OnePlus 12', source: 'settings', screen: 'settings', plan_status: 'active', note: 'It follows the phone setting; replied.' },
+]
+
+export function demoFeedback(q: { status?: FeedbackStatus | ''; kind?: 'bug' | 'feature' | '' }): FeedbackList {
+  const now = Date.now()
+  const all: FeedbackRow[] = FEEDBACK.map((f, i) => ({
+    ...f,
+    id: 40 - i,
+    at: new Date(now - (i * 19 + 3) * 3600e3).toISOString(),
+    updated_at: new Date(now - i * 9 * 3600e3).toISOString(),
+    user_id: f.plan_status === 'signed-out' ? null : `demo-${i}`,
+    screenshot_url: i === 0 || i === 3 ? '/pwa-512.png' : null,
+    emailed_at: new Date(now - (i * 19 + 3) * 3600e3).toISOString(),
+    email_error: null,
+    viewport: '412x915',
+    locale: 'en-CA',
+  }))
+  const byKind = all.filter((r) => !q.kind || r.kind === q.kind)
+  const counts = { new: 0, in_progress: 0, done: 0 } as Record<FeedbackStatus, number>
+  for (const r of byKind) counts[r.status]++
+  return { rows: byKind.filter((r) => !q.status || r.status === q.status), counts }
 }

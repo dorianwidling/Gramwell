@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/config'
-import { demoLink, demoPerson, demoReport } from './demo'
+import { demoFeedback, demoLink, demoPerson, demoReport } from './demo'
 
 // Same project and same saved session as the app, so being signed in on gramwell.app signs you in here too.
 export const sb: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
@@ -171,6 +171,8 @@ export interface Report {
   /** null until the source and AI-cost migration is applied */
   sources: Sources | null
   ai: AiCosts | null
+  /** New (untriaged) bug reports and feature requests. null until the feedback migration is applied. */
+  feedbackNew?: number | null
 }
 export interface LinkDetail {
   link: Omit<LinkRow, 'clicks' | 'uniqueClicks' | 'allTimeClicks' | 'visitors' | 'signups' | 'trials' | 'paid' | 'revenue' | 'mrr'>
@@ -202,6 +204,35 @@ export interface Person {
   events: { at: string; name: string; props: Record<string, unknown>; platform: string | null }[]
 }
 
+export type FeedbackStatus = 'new' | 'in_progress' | 'done'
+export interface FeedbackRow {
+  id: number
+  at: string
+  user_id: string | null
+  email: string | null
+  kind: 'bug' | 'feature'
+  message: string
+  screenshot_url: string | null
+  app_version: string | null
+  platform: string | null
+  os: string | null
+  device: string | null
+  source: string | null
+  screen: string | null
+  viewport: string | null
+  locale: string | null
+  plan_status: string | null
+  status: FeedbackStatus
+  note: string | null
+  updated_at: string
+  emailed_at: string | null
+  email_error: string | null
+}
+export interface FeedbackList {
+  rows: FeedbackRow[]
+  counts: Record<FeedbackStatus, number>
+}
+
 export interface Filters {
   from: Date
   to: Date
@@ -230,6 +261,11 @@ export const api = {
   person: (email: string) => (DEMO ? Promise.resolve(demoPerson(email)) : call<Person | null>({ action: 'person', email })),
   saveLink: (l: { slug: string; destination: string; label?: string; channel?: string; campaign?: string; archived?: boolean; create?: boolean }) =>
     DEMO ? Promise.resolve({ ok: true, slug: l.slug }) : call<{ ok: true; slug: string }>({ action: 'save-link', ...l }),
+  feedback: (q: { status?: FeedbackStatus | ''; kind?: 'bug' | 'feature' | '' }) =>
+    DEMO ? Promise.resolve(demoFeedback(q)) : call<FeedbackList>({ action: 'feedback', status: q.status || null, kind: q.kind || null }),
+  updateFeedback: (id: number, patch: { status?: FeedbackStatus; note?: string }) =>
+    DEMO ? Promise.resolve({ ok: true }) : call<{ ok: true }>({ action: 'feedback-update', id, ...patch }),
+  deleteFeedback: (id: number) => (DEMO ? Promise.resolve({ ok: true }) : call<{ ok: true }>({ action: 'feedback-delete', id })),
 }
 
 export const SHORT_BASE = 'https://gramwell.app/go/'

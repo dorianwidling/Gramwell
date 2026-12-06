@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cloud, Download, LogOut, Sparkles, Trash2 } from 'lucide-react'
+import { Bug, Cloud, Download, Lightbulb, LogOut, Mail, Sparkles, Trash2 } from 'lucide-react'
 import { NumberInput, useToast } from '../components/ui'
 import { saveDiet, saveGoals, useDiet, useGoals } from '../lib/hooks'
 import { db, getKV, setKV } from '../lib/db'
@@ -7,10 +7,12 @@ import { getSupabase, onSyncState, syncConfigured, syncNow, type SyncState } fro
 import type { Goals } from '../lib/types'
 import { macrosFromCalories } from '../lib/plan'
 import { Household } from '../components/Household'
-import { APP_NAME, PRO_NAME, isNativeApp, publicOrigin } from '../lib/brand'
+import { APP_NAME, PRO_NAME, SUPPORT_EMAIL, isNativeApp, publicOrigin } from '../lib/brand'
 import { hasAIConsent, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
 import { track } from '../lib/analytics'
 import { CancelSurvey, useSubscriberState } from '../components/CancelSurvey'
+import { FeedbackSheet } from '../components/FeedbackSheet'
+import type { FeedbackKind } from '../lib/feedback'
 
 export function Settings() {
   const goals = useGoals()
@@ -117,6 +119,8 @@ export function Settings() {
           ))}
         </div>
       </section>
+
+      <HelpFeedback />
 
       <section className="card mt-24 col gap-8">
         <div className="h2">Your data</div>
@@ -427,5 +431,30 @@ function ManageButton() {
       </button>
       {survey && <CancelSurvey source="manage" onClose={() => setSurvey(false)} />}
     </>
+  )
+}
+
+/** Report a bug / Request a feature. Goes to the admin dashboard's Feedback tab and the admins' inbox. */
+function HelpFeedback() {
+  const [open, setOpen] = useState<FeedbackKind | null>(null)
+  return (
+    <section className="card mt-24 col gap-8">
+      <div className="h2">Help & feedback</div>
+      <div className="small muted">Found a bug, or wish {APP_NAME} did something? Tell us. It goes straight to the person who builds it.</div>
+      <div className="row wrap gap-8" style={{ marginTop: 8 }}>
+        <button className="btn btn-soft btn-sm" onClick={() => setOpen('bug')}>
+          <Bug /> Report a bug
+        </button>
+        <button className="btn btn-soft btn-sm" onClick={() => setOpen('feature')}>
+          <Lightbulb /> Request a feature
+        </button>
+        {SUPPORT_EMAIL && (
+          <a className="btn btn-ghost btn-sm" href={`mailto:${SUPPORT_EMAIL}`}>
+            <Mail /> Email us
+          </a>
+        )}
+      </div>
+      {open && <FeedbackSheet kind={open} source="settings" onClose={() => setOpen(null)} />}
+    </section>
   )
 }

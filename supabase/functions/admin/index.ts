@@ -1,6 +1,7 @@
 // The private analytics dashboard's backend (gramwell.app/admin). Only the accounts listed in the
 // ADMIN_EMAILS function secret (comma-separated, set from the GitHub secret of the same name) get anything back.
 import { admin, userFromRequest } from '../_shared/pro.ts'
+import { admins } from '../_shared/admins.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -11,16 +12,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/
 const CHANNELS = new Set(['ig-bio', 'ig-story', 'ig-reel', 'ig-post', 'ig-dm', 'ig-ad', 'email', 'qr', 'other'])
+const FEEDBACK_STATUS = new Set(['new', 'in_progress', 'done'])
 const RESERVED = new Set(['admin', 'api', 'go', 'app', 'www', 'privacy', 'terms'])
-
-function admins(): string[] {
-  // Commas, semicolons, spaces or line breaks between emails all work; stray quotes are ignored.
-  return (Deno.env.get('ADMIN_EMAILS') ?? '')
-    .replace(/^\s*ADMIN_EMAILS\s*=/i, '')
-    .split(/[\s,;]+/)
-    .map((s) => s.replace(/^["'<]+|["'>]+$/g, '').trim().toLowerCase())
-    .filter((s) => s.includes('@'))
-}
 
 function range(b: Record<string, unknown>) {
   const to = typeof b.to === 'string' && !isNaN(Date.parse(b.to)) ? new Date(b.to) : new Date()
@@ -57,17 +50,19 @@ Deno.serve(async (req) => {
     case 'report': {
       const r = range(b)
       const platform = typeof b.platform === 'string' && b.platform ? b.platform : null
-      const [main, sources, ai] = await Promise.all([
+      const [main, sources, ai, fb] = await Promise.all([
         admin.rpc('analytics_report', { ...r, p_link: typeof b.link === 'string' && b.link ? b.link : null, p_platform: platform, p_sandbox: b.sandbox === true }),
         // Funnel by source and AI costs cover everyone, whatever link is picked in the filters.
         admin.rpc('analytics_sources', { p_from: r.p_from, p_to: r.p_to, p_platform: platform, p_sandbox: b.sandbox === true }),
         admin.rpc('analytics_ai_costs', { ...r, p_sandbox: b.sandbox === true }),
+        // New bug reports and feature requests, for the badge on the Feedback tab.
+        admin.from('feedback_reports').select('id', { count: 'exact', head: true }).eq('status', 'new'),
       ])
       if (main.error) return json({ error: main.error.message }, 500)
       // If the newer reports fail (migration not applied yet), the rest of the dashboard still loads.
       if (sources.error) console.error('analytics_sources', sources.error)
       if (ai.error) console.error('analytics_ai_costs', ai.error)
-      return json({ ...main.data, sources: sources.data ?? null, ai: ai.data ?? null })
+      return json({ ...main.data, sources: sources.data ?? null, ai: ai.data ?? null, feedbackNew: fb.error ? null : (fb.count ?? 0) })
     }
     case 'link':
       if (typeof b.slug !== 'string') return json({ error: 'Which link?' }, 400)
@@ -96,6 +91,54 @@ Deno.serve(async (req) => {
       const { error } = await q
       if (error) return json({ error: error.code === '23505' ? `gramwell.app/go/${slug} is taken. Pick another name.` : error.message }, 400)
       return json({ ok: true, slug })
+    }
+    case 'feedback': {
+      // Newest first. Every status's count comes back too, for the filter tabs.
+      const status = typeof b.status === 'string' && FEEDBACK_STATUS.has(b.status) ? b.status : null
+      const kind = b.kind === 'bug' || b.kind === 'feature' ? b.kind : null
+      let q = admin.from('feedback_reports').select('*').order('at', { ascending: false }).limit(300)
+      if (status) q = q.eq('status', status)
+      if (kind) q = q.eq('kind', kind)
+      const [list, ...counts] = await Promise.all([
+        q,
+        ...[...FEEDBACK_STATUS].map((s) => {
+          let c = admin.from('feedback_reports').select('id', { count: 'exact', head: true }).eq('status', s)
+          if (kind) c = c.eq('kind', kind)
+          return c
+        }),
+      ])
+      if (list.error) return json({ error: list.error.message }, 500)
+      const rows = (list.data ?? []) as { screenshot_path: string | null }[]
+      const paths = rows.map((r) => r.screenshot_path).filter((p): p is string => !!p)
+      const urls: Record<string, string> = {}
+      if (paths.length) {
+        const { data } = await admin.storage.from('feedback').createSignedUrls(paths, 3600)
+        for (const u of data ?? []) if (u.path && u.signedUrl) urls[u.path] = u.signedUrl
+      }
+      return json({
+        rows: rows.map((r) => ({ ...r, screenshot_url: r.screenshot_path ? (urls[r.screenshot_path] ?? null) : null })),
+        counts: Object.fromEntries([...FEEDBACK_STATUS].map((s, i) => [s, counts[i].count ?? 0])),
+      })
+    }
+    case 'feedback-update': {
+      const id = Number(b.id)
+      if (!Number.isInteger(id)) return json({ error: 'Which report?' }, 400)
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() }
+      if (typeof b.status === 'string') {
+        if (!FEEDBACK_STATUS.has(b.status)) return json({ error: 'Unknown status' }, 400)
+        patch.status = b.status
+      }
+      if (typeof b.note === 'string') patch.note = b.note.trim().slice(0, 2000) || null
+      const { error } = await admin.from('feedback_reports').update(patch).eq('id', id)
+      return error ? json({ error: error.message }, 500) : json({ ok: true })
+    }
+    case 'feedback-delete': {
+      const id = Number(b.id)
+      if (!Number.isInteger(id)) return json({ error: 'Which report?' }, 400)
+      const { data } = await admin.from('feedback_reports').select('screenshot_path').eq('id', id).maybeSingle()
+      if (data?.screenshot_path) await admin.storage.from('feedback').remove([data.screenshot_path])
+      const { error } = await admin.from('feedback_reports').delete().eq('id', id)
+      return error ? json({ error: error.message }, 500) : json({ ok: true })
     }
     default:
       return json({ error: 'Unknown action' }, 400)
