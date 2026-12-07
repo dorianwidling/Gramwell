@@ -27,7 +27,7 @@ Run **Actions → Preflight check → Run workflow** first. It checks everything
 ## 3. Google Play
 - [ ] Play Console account, app created with package `app.gramwell` (can never change).
 - [ ] 🤖 Signing secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, then upload the `play-store-bundle` to Internal testing.
-- [ ] 🤖 `supportEmail` in `brand.config.json`.
+- [x] 🤖 `supportEmail` in `brand.config.json` (support@gramwell.app).
 - [ ] Store listing: icon, feature graphic, at least 2 phone screenshots, short and full description.
 - [ ] App content: privacy policy `https://gramwell.app/privacy.html`, account deletion `https://gramwell.app/delete-account.html`, Data safety (email: account management and marketing; health and fitness info; photos sent for processing), content rating, target audience 18+ (or 13+), no ads.
 - [ ] Health apps declaration: say it's a nutrition tracker and not a medical device.

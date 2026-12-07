@@ -7,12 +7,12 @@ The step-by-step order for going live on Google Play once testing is done. LAUNC
 Slowest parts: Play account verification, RevenueCat's Google credentials (up to 36 hours), the 14-day closed test, and Google's production review (usually up to 7 days). Expect 3 to 4 weeks from a verified account to a public listing.
 
 ## Phase 1: Accounts and getting paid
-- [ ] [Dorian] Finish Play developer account verification. Note personal vs organization: personal accounts created after Nov 13, 2023 need the closed test in Phase 6.
+- [x] [Dorian] Finish Play developer account verification. Done: verified as an **organization** account, so the 12-tester closed test (Phase 6) isn't required.
 - [ ] [Dorian] Play Console → Settings → Payments profile: legal name/business, address, bank account (confirm the test deposit).
 - [ ] [Dorian] Payments profile → Tax info: W-8BEN (individual) or W-8BEN-E (company); GST/HST number if registered.
-- [ ] [Dorian] Developer account contact details: public support email and `https://gramwell.app`.
-- [ ] [Dorian] Pick the public support email.
-- [ ] [Claude] Set `supportEmail` in `brand.config.json` (empty today).
+- [ ] [Dorian] Developer account contact details: support@gramwell.app and `https://gramwell.app`.
+- [x] [Dorian] Pick the public support email: support@gramwell.app (forwards to Dorian).
+- [x] [Claude] Set `supportEmail` in `brand.config.json` to support@gramwell.app.
 
 ## Phase 2: Create the app, sign it, upload the first build
 - [ ] [Dorian] Play Console → Create app: Gramwell, **Free** (subscriptions are in-app), package `app.gramwell` (permanent).
@@ -96,7 +96,7 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 - [ ] [Claude] Re-check this table against the code and privacy policy before submitting.
 
 ## Phase 6: Closed test (12 testers × 14 days)
-Personal accounts only ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). Recruit 15–20.
+**Not required for Gramwell** (organization account); an optional short closed test is still a good idea. Personal accounts only ([Google's rules](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)). Recruit 15–20.
 - [ ] [Dorian] Tester list with Gmail addresses.
 - [ ] [Dorian] Closed testing track: add testers, promote the build, roll out.
 - [ ] [Dorian] Add testers to License testing.
