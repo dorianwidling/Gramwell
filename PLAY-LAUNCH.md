@@ -79,7 +79,7 @@ Test in-app bug reports and feature requests (before the closed test, so testers
   - Account `play-review@gramwell.app` (email/password, auto-confirmed in Supabase; password is only in Play Console and the project thread, never in this repo).
   - Free Pro: one row in `public.subscriptions` with `source = 'comp'` and `expires_at = null`. Store events never shorten a `comp` row. Keep it after launch: Google re-reviews every update.
   - Reviewer path: first screen → "I already have an account" → sign in → Today screen (no questions, no paywall).
-  - Play Console → App content → App access → "All or some functionality is restricted" → add the email, password and a note to sign in with email, not Google.
+  - Play Console → app Dashboard → "Sign in details" (formerly App access) → Yes → Add details → the email, password and a note to sign in with email, not Google.
 - [ ] [Dorian] Ads: No. Content rating questionnaire. Target audience 18+. Health apps declaration (not a medical device). Account deletion `https://gramwell.app/delete-account.html`. Financial/government/news: No.
 
 Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, Supabase, RevenueCat, GoHighLevel are service providers, not "sharing"):
