@@ -5,30 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Delete your account · %APP_NAME%</title>
-    <style>
-      :root { --bg: #f6f4ef; --ink: #1a1a17; --ink-2: #67645c; --accent: #2f5d50; color-scheme: light dark; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #11110f; --ink: #f2efe8; --ink-2: #a9a59b; --accent: #86bba5; } }
-      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-      main { max-width: 680px; margin: 0 auto; padding: 40px 20px 80px; }
-      h1 { font-family: Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.2; margin: 0 0 6px; }
-      h2 { font-size: 18px; margin: 32px 0 6px; }
-      .muted { color: var(--ink-2); }
-      a { color: var(--accent); }
-    </style>
+    <meta name="description" content="How to delete your %APP_NAME% account and data, with or without the app." />
+    <link rel="canonical" href="https://gramwell.app/delete-account.html" />
+    <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
-    <main>
+    <header class="site-head scrolled">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32" />%APP_NAME%</a>
+        <nav class="nav" aria-label="Main">
+          <a class="hide-sm" href="/#features">Features</a>
+          <a class="hide-sm" href="/#pricing">Pricing</a>
+          <a class="btn btn-sm" href="/app">Open %APP_NAME%</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="doc">
       <h1>Delete your account</h1>
-      <p class="muted">%APP_NAME% · Last updated December 2, 2026</p>
+      <p class="updated">%APP_NAME% by %COMPANY% · Last updated December 7, 2026</p>
       <p>You can delete your %APP_NAME% account and its data at any time.</p>
+
       <h2>In the app</h2>
-      <p>Open %APP_NAME%, go to <b>Settings</b>, and tap <b>Delete account</b>, then <b>Delete permanently</b>.</p>
-      <h2>What's deleted</h2>
-      <p>Your account, email address, meal logs, presets, targets, food preferences, weigh-ins, calories burned, wearable connections and AI usage records. This happens straight away and can't be undone. Foods and recipes you shared with a household stay with that household.</p>
+      <ol class="steps-list">
+        <li>Open %APP_NAME% on Android, or at <a href="/app">gramwell.app/app</a> in a browser, and sign in.</li>
+        <li>Go to <b>Settings</b> and tap <b>Delete account</b>.</li>
+        <li>Tap <b>Delete permanently</b>.</li>
+      </ol>
+
       <h2>Without the app</h2>
-      <p>Email %SUPPORT_EMAIL% from the address you signed up with and ask us to delete your account. We'll do it within 7 days.</p>
-      <h2>Subscriptions</h2>
-      <p>Deleting your account doesn't cancel a Google Play subscription. Cancel it in Google Play under Subscriptions.</p>
+      <p>Email <a href="mailto:%SUPPORT_EMAIL%?subject=Delete%20my%20account">%SUPPORT_EMAIL%</a> from the address you signed up with and ask us to delete your account. We'll do it within 7 days and confirm by email.</p>
+
+      <h2>What's deleted</h2>
+      <p>Your account, email address, setup answers, meal logs, presets, targets, food preferences, weigh-ins, calories burned, wearable connections, bug reports and your %APP_NAME% details in our email tool. This happens straight away and can't be undone. Foods and recipes you shared with a household stay with that household.</p>
+
+      <h2>What's kept</h2>
+      <p>Records of subscription payments and AI usage costs are kept for our accounts and tax, no longer linked to you. Coach conversations are stored only on your device; uninstalling the app or clearing its data removes them.</p>
+
+      <div class="callout">
+        <p><b>Subscriptions:</b> deleting your account doesn't cancel a Google Play subscription. Cancel it in Google Play under Payments &amp; subscriptions, then Subscriptions.</p>
+      </div>
     </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28" />%APP_NAME%</a>
+        <nav aria-label="Footer">
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/delete-account.html">Delete your account</a>
+          <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a>
+        </nav>
+        <p class="legal">© %YEAR% %COMPANY%, %COMPANY_LOCATION%.</p>
+      </div>
+    </footer>
   </body>
 </html>

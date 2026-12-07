@@ -7,7 +7,8 @@ import { APP_LABEL, CHANNEL_LABEL, COUNTRY, Card, DEVICE_LABEL, PageHead, when }
 
 const PLAY = 'https://play.google.com/store/apps/details?id=app.gramwell'
 const DESTS = [
-  { id: 'app', label: 'Gramwell (web, starts the quiz)', url: 'https://gramwell.app/' },
+  { id: 'app', label: 'Gramwell quiz (web app)', url: 'https://gramwell.app/app' },
+  { id: 'site', label: 'Gramwell website (home page)', url: 'https://gramwell.app/' },
   { id: 'play', label: 'Google Play listing', url: PLAY },
   { id: 'custom', label: 'Another address', url: '' },
 ] as const
@@ -218,7 +219,9 @@ function NewLink({ taken, onDone }: { taken: Set<string>; onDone: (slug?: string
               ? 'The link is passed through Google Play, so installs from it are credited too.'
               : dest === 'app'
                 ? 'Works on any phone: the quiz runs in the browser, then the paywall sends Android users to Google Play.'
-                : 'Clicks are counted. Gramwell can only follow people further when the address is on gramwell.app.'}
+                : dest === 'site'
+                  ? 'The home page. Its buttons carry the link on to the quiz and to Google Play, so sign-ups and installs are still credited.'
+                  : 'Clicks are counted. Gramwell can only follow people further when the address is on gramwell.app.'}
           </small>
         </label>
         <label>

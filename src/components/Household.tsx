@@ -47,7 +47,7 @@ export function Household({ email }: { email: string }) {
   }
 
   if (info === undefined) return null
-  const link = info ? `${publicOrigin()}/#join=${info.invite_code}` : ''
+  const link = info ? `${publicOrigin()}/app#join=${info.invite_code}` : ''
 
   if (info)
     return (

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /go/
+Disallow: /api/
+
+Sitemap: https://gramwell.app/sitemap.xml

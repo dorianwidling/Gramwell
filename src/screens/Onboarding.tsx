@@ -492,7 +492,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
     const res =
       mode === 'in'
         ? await sb.auth.signInWithPassword({ email: form.email.trim(), password: form.password })
-        : await sb.auth.signUp({ email: form.email.trim(), password: form.password, options: { emailRedirectTo: publicOrigin() } })
+        : await sb.auth.signUp({ email: form.email.trim(), password: form.password, options: { emailRedirectTo: `${publicOrigin()}/app` } })
     setBusy(false)
     if (res.error) return setMsg(res.error.message)
     if (mode === 'up' && !res.data.session) {

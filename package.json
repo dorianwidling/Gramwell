@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "android:sync": "npm run build && cap sync android && node scripts/apply-brand.mjs",
+    "android:sync": "npm run build && node scripts/native-entry.mjs && cap sync android && node scripts/apply-brand.mjs",
     "android:open": "cap open android"
   },
   "dependencies": {
