@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BarChart3, DollarSign, Filter, Link2, LogOut, RefreshCw, Sparkles, UserX, Users } from 'lucide-react'
+import { BarChart3, DollarSign, Filter, Link2, LogOut, MessageSquare, RefreshCw, Sparkles, UserX, Users } from 'lucide-react'
 import { api, DEMO, sb, type Filters, type Report } from './api'
 import { Overview } from './Overview'
 import { FunnelPage } from './FunnelPage'
@@ -8,6 +8,7 @@ import { RevenuePage } from './RevenuePage'
 import { ChurnPage } from './ChurnPage'
 import { PeoplePage } from './PeoplePage'
 import { CostsPage } from './CostsPage'
+import { FeedbackPage } from './FeedbackPage'
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'churn', label: 'Churn', icon: UserX },
   { id: 'costs', label: 'AI costs', icon: Sparkles },
   { id: 'people', label: 'People', icon: Users },
+  { id: 'feedback', label: 'Feedback', icon: MessageSquare },
 ] as const
 export type Tab = (typeof TABS)[number]['id']
 
@@ -167,6 +169,7 @@ function Dashboard({ email }: { email?: string }) {
         {TABS.map((t) => (
           <button key={t.id} className="a-nav" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.icon size={17} /> {t.label}
+            {t.id === 'feedback' && !!report?.feedbackNew && <span className="a-count" title="New reports">{report.feedbackNew}</span>}
           </button>
         ))}
         <div className="grow" />
@@ -182,74 +185,80 @@ function Dashboard({ email }: { email?: string }) {
 
       <main className="a-main">
         {DEMO && <div className="a-demo">Sample data. These numbers are made up to preview the dashboard. Remove ?demo from the address to see real numbers.</div>}
-        <div className="a-filters">
-          <div className="a-seg" role="group" aria-label="Date range">
-            {RANGES.map((r) => (
-              <button key={r.id} aria-pressed={range === r.id} onClick={() => setRange(r.id)}>
-                {r.label}
+        {tab === 'feedback' ? (
+          <FeedbackPage onChanged={() => setNonce((n) => n + 1)} />
+        ) : (
+          <>
+            <div className="a-filters">
+              <div className="a-seg" role="group" aria-label="Date range">
+                {RANGES.map((r) => (
+                  <button key={r.id} aria-pressed={range === r.id} onClick={() => setRange(r.id)}>
+                    {r.label}
+                  </button>
+                ))}
+                <button aria-pressed={range === 'custom'} onClick={() => setRange('custom')}>
+                  Custom
+                </button>
+              </div>
+              {range === 'custom' && (
+                <div className="a-dates">
+                  <input type="date" className="a-input sm" value={custom.from} onChange={(e) => setCustom({ ...custom, from: e.target.value })} aria-label="From" />
+                  <span className="faint">to</span>
+                  <input type="date" className="a-input sm" value={custom.to} onChange={(e) => setCustom({ ...custom, to: e.target.value })} aria-label="To" />
+                </div>
+              )}
+              <select className="a-input sm" value={link} onChange={(e) => setLink(e.target.value)} aria-label="Short link">
+                <option value="">All traffic</option>
+                <option value="(none)">No link (direct)</option>
+                {report?.links.map((l) => (
+                  <option key={l.slug} value={l.slug}>
+                    /go/{l.slug}
+                    {l.label ? ` · ${l.label}` : ''}
+                  </option>
+                ))}
+              </select>
+              <select className="a-input sm" value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
+                <option value="">Web and Android</option>
+                <option value="web">Web only</option>
+                <option value="android">Android only</option>
+              </select>
+              <label className="a-check" title="Include Google Play test purchases (license testers)">
+                <input type="checkbox" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} /> Test purchases
+              </label>
+              <div className="grow" />
+              <button className="a-icon" title="Refresh" onClick={() => setNonce((n) => n + 1)}>
+                <RefreshCw size={15} className={loading ? 'spin' : ''} />
               </button>
-            ))}
-            <button aria-pressed={range === 'custom'} onClick={() => setRange('custom')}>
-              Custom
-            </button>
-          </div>
-          {range === 'custom' && (
-            <div className="a-dates">
-              <input type="date" className="a-input sm" value={custom.from} onChange={(e) => setCustom({ ...custom, from: e.target.value })} aria-label="From" />
-              <span className="faint">to</span>
-              <input type="date" className="a-input sm" value={custom.to} onChange={(e) => setCustom({ ...custom, to: e.target.value })} aria-label="To" />
             </div>
-          )}
-          <select className="a-input sm" value={link} onChange={(e) => setLink(e.target.value)} aria-label="Short link">
-            <option value="">All traffic</option>
-            <option value="(none)">No link (direct)</option>
-            {report?.links.map((l) => (
-              <option key={l.slug} value={l.slug}>
-                /go/{l.slug}
-                {l.label ? ` · ${l.label}` : ''}
-              </option>
-            ))}
-          </select>
-          <select className="a-input sm" value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform">
-            <option value="">Web and Android</option>
-            <option value="web">Web only</option>
-            <option value="android">Android only</option>
-          </select>
-          <label className="a-check" title="Include Google Play test purchases (license testers)">
-            <input type="checkbox" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} /> Test purchases
-          </label>
-          <div className="grow" />
-          <button className="a-icon" title="Refresh" onClick={() => setNonce((n) => n + 1)}>
-            <RefreshCw size={15} className={loading ? 'spin' : ''} />
-          </button>
-        </div>
-        {(link || platform) && (
-          <div className="a-active-filters">
-            Showing {link ? (link === '(none)' ? 'traffic without a short link' : <b>/go/{link}</b>) : 'all traffic'}
-            {platform ? ` on ${platform === 'web' ? 'the web' : 'Android'}` : ''}.{' '}
-            <button
-              className="a-link"
-              onClick={() => {
-                setLink('')
-                setPlatform('')
-              }}
-            >
-              Clear
-            </button>
-          </div>
-        )}
-        {error && <div className="a-error-box">{error}</div>}
-        {!report && !error && <div className="a-center" style={{ minHeight: 300 }}><span className="a-spinner" /></div>}
-        {report && (
-          <div className={loading ? 'a-stale' : ''}>
-            {tab === 'overview' && <Overview r={report} go={go} onLink={drillLink} />}
-            {tab === 'funnel' && <FunnelPage r={report} />}
-            {tab === 'links' && <LinksPage r={report} filters={filters} onChanged={() => setNonce((n) => n + 1)} onDrill={drillLink} />}
-            {tab === 'revenue' && <RevenuePage r={report} />}
-            {tab === 'churn' && <ChurnPage r={report} />}
-            {tab === 'people' && <PeoplePage r={report} />}
-            {tab === 'costs' && <CostsPage r={report} />}
-          </div>
+            {(link || platform) && (
+              <div className="a-active-filters">
+                Showing {link ? (link === '(none)' ? 'traffic without a short link' : <b>/go/{link}</b>) : 'all traffic'}
+                {platform ? ` on ${platform === 'web' ? 'the web' : 'Android'}` : ''}.{' '}
+                <button
+                  className="a-link"
+                  onClick={() => {
+                    setLink('')
+                    setPlatform('')
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+            {error && <div className="a-error-box">{error}</div>}
+            {!report && !error && <div className="a-center" style={{ minHeight: 300 }}><span className="a-spinner" /></div>}
+            {report && (
+              <div className={loading ? 'a-stale' : ''}>
+                {tab === 'overview' && <Overview r={report} go={go} onLink={drillLink} />}
+                {tab === 'funnel' && <FunnelPage r={report} />}
+                {tab === 'links' && <LinksPage r={report} filters={filters} onChanged={() => setNonce((n) => n + 1)} onDrill={drillLink} />}
+                {tab === 'revenue' && <RevenuePage r={report} />}
+                {tab === 'churn' && <ChurnPage r={report} />}
+                {tab === 'people' && <PeoplePage r={report} />}
+                {tab === 'costs' && <CostsPage r={report} />}
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>

@@ -69,6 +69,19 @@ jobs:
           else
             echo "::warning::No ADMIN_EMAILS secret yet, so nobody can open gramwell.app/admin. Add it (your email) and run this again."
           fi
+      - name: Store Amazon SES keys for report emails (if added)
+        env:
+          AWS_SES_ACCESS_KEY_ID: ${{ secrets.AWS_SES_ACCESS_KEY_ID }}
+          AWS_SES_SECRET_ACCESS_KEY: ${{ secrets.AWS_SES_SECRET_ACCESS_KEY }}
+          AWS_SES_REGION: ${{ vars.AWS_SES_REGION || secrets.AWS_SES_REGION }}
+          SES_FROM_EMAIL: ${{ vars.SES_FROM_EMAIL || secrets.SES_FROM_EMAIL }}
+          FEEDBACK_NOTIFY_EMAILS: ${{ secrets.FEEDBACK_NOTIFY_EMAILS }}
+        run: |
+          if [ -n "$AWS_SES_ACCESS_KEY_ID" ] && [ -n "$AWS_SES_SECRET_ACCESS_KEY" ] && [ -n "$SES_FROM_EMAIL" ]; then
+            supabase secrets set --yes --project-ref "$PROJECT_REF" AWS_SES_ACCESS_KEY_ID="$AWS_SES_ACCESS_KEY_ID" AWS_SES_SECRET_ACCESS_KEY="$AWS_SES_SECRET_ACCESS_KEY" AWS_SES_REGION="${AWS_SES_REGION:-us-east-1}" SES_FROM_EMAIL="$SES_FROM_EMAIL" ${FEEDBACK_NOTIFY_EMAILS:+FEEDBACK_NOTIFY_EMAILS="$FEEDBACK_NOTIFY_EMAILS"}
+          else
+            echo "::warning::No Amazon SES keys yet, so bug reports and feature requests are saved to the dashboard but not emailed. See LAUNCH.md section 8."
+          fi
       - name: Deploy functions
         run: |
           supabase functions deploy import-recipe --yes --project-ref "$PROJECT_REF" --use-api
@@ -78,6 +91,7 @@ jobs:
           supabase functions deploy revenuecat-webhook --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy track --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
           supabase functions deploy admin --yes --project-ref "$PROJECT_REF" --use-api
+          supabase functions deploy feedback --no-verify-jwt --yes --project-ref "$PROJECT_REF" --use-api
       - name: Send waiting sign-ups to GoHighLevel
         env:
           GHL_API_TOKEN: ${{ secrets.GHL_API_TOKEN }}

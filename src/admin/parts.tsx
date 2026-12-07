@@ -101,6 +101,7 @@ export const STATUS_LABEL: Record<string, string> = {
   cancelled: 'Cancelled',
   'billing-issue': 'Billing issue',
   expired: 'Ended',
+  comp: 'Free Pro',
 }
 export function StatusPill({ s }: { s: string }) {
   return <span className={`a-status st-${s}`}>{STATUS_LABEL[s] ?? s}</span>

@@ -21,6 +21,10 @@ Deno.serve(async (req) => {
 
   // Their email-list contact goes too (GoHighLevel). If that fails, still delete the account, and log it to clean up by hand.
   await deleteContact(user.id).catch((e) => console.error('GoHighLevel contact not removed for', user.id, e))
+  // Screenshots attached to their bug reports (the reports themselves go with the account).
+  const { data: shots } = await admin.from('feedback_reports').select('screenshot_path').eq('user_id', user.id).not('screenshot_path', 'is', null)
+  const paths = (shots ?? []).map((r) => r.screenshot_path as string)
+  if (paths.length) await admin.storage.from('feedback').remove(paths).catch((e) => console.error('feedback screenshots not removed for', user.id, e))
   const { error } = await admin.auth.admin.deleteUser(user.id)
   if (error) return json({ error: error.message }, 500)
   return json({ ok: true })

@@ -236,3 +236,6 @@ body { font-size: 14px; }
 .a-error { color: var(--bad); font-size: 13px; margin-top: 8px; }
 .a-error-box { background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13.5px; }
 .a-spinner { width: 22px; height: 22px; border-radius: 99px; border: 2px solid var(--ink-3); border-right-color: transparent; animation: spin 0.7s linear infinite; display: inline-block; }
+
+/* ---------- Feedback ---------- */
+.a-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }

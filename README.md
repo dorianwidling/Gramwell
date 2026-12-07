@@ -32,6 +32,7 @@ Private to the people in the `ADMIN_EMAILS` secret, at **gramwell.app/admin** (`
 - **App events**: `src/lib/analytics.ts` (first open, quiz screens, sign-up, paywall, purchase taps) → `track` Edge Function → `analytics_events`. First-touch link is saved with the sign-up (`contact_profiles.first_link`).
 - **Billing**: the RevenueCat webhook stores every event in `billing_events` and keeps `subscriber_state` current (`supabase/functions/_shared/billing.ts`). MRR, trial conversion, refunds and churn are worked out from these.
 - **Cancellation survey**: `src/components/CancelSurvey.tsx` → `cancellation_surveys`.
+- **Bug reports and feature requests**: `src/components/FeedbackSheet.tsx` (Settings, paywall, sign-in screen; no subscription needed) → `feedback` Edge Function → `feedback_reports` + private `feedback` storage bucket, emailed to the admins through Amazon SES (`supabase/functions/_shared/email.ts`). Feedback tab in the dashboard. Setup: LAUNCH.md section 8.
 - **Reports**: SQL in `supabase/migrations/20261205100100_analytics_reports.sql`, served by the `admin` Edge Function to `src/admin/`.
 
 ## Stack

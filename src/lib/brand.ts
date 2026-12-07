@@ -19,3 +19,5 @@ export const PLAY_URL = `https://play.google.com/store/apps/details?id=${brand.a
 export const GOOGLE_WEB_CLIENT_ID: string = brand.googleWebClientId
 /** Oura needs an approved Oura API app before it works for everyone (see ANDROID.md). Hidden until then. */
 export const OURA_ENABLED: boolean = !!brand.ouraEnabled
+/** Shown in Settings → Help & feedback when set. */
+export const SUPPORT_EMAIL: string = brand.supportEmail

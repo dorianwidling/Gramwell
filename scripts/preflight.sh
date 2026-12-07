@@ -55,8 +55,10 @@ if has SUPABASE_ACCESS_TOKEN && has SUPABASE_PROJECT_REF; then
     pass "Access token can reach the project" "$(jq -r '.name + " (" + .region + ")"' /tmp/body)"
     c=$(code "$MGMT/secrets" "${AUTHZ[@]}")
     jq -e 'map(.name) | index("ANTHROPIC_API_KEY")' /tmp/body >/dev/null 2>&1 && pass "Function secret ANTHROPIC_API_KEY is deployed" || fail "Function secret ANTHROPIC_API_KEY isn't in Supabase" "Run the Deploy Supabase workflow"
+    if jq -e 'map(.name) | (index("AWS_SES_ACCESS_KEY_ID") and index("SES_FROM_EMAIL"))' /tmp/body >/dev/null 2>&1; then pass "Amazon SES keys are deployed (bug report emails)"
+    else warn "Bug reports won't be emailed (no Amazon SES keys)" "They still show in the dashboard's Feedback tab. See LAUNCH.md section 8"; fi
     c=$(code "$MGMT/functions" "${AUTHZ[@]}")
-    for f in import-recipe account profile revenuecat-webhook oura; do
+    for f in import-recipe account profile revenuecat-webhook oura feedback; do
       jq -e --arg f "$f" 'map(.slug) | index($f)' /tmp/body >/dev/null 2>&1 && pass "Function $f is deployed" || fail "Function $f isn't deployed" "Run the Deploy Supabase workflow"
     done
     c=$(code "$MGMT/config/auth" "${AUTHZ[@]}")

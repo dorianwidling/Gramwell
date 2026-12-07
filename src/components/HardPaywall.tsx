@@ -9,6 +9,7 @@ import { APP_NAME, DISPLAY_PRICES, PLAY_URL, PRIVACY_URL, PRO_NAME, TERMS_URL, i
 import { trialDays } from './ProSheets'
 import { getAttribution, track } from '../lib/analytics'
 import { CancelSurvey, useSubscriberState } from './CancelSurvey'
+import { FeedbackSheet } from './FeedbackSheet'
 
 /*
  * The hard paywall. Nothing in the app opens without an active subscription or trial.
@@ -90,6 +91,7 @@ export function HardPaywall() {
 
   const sub = useSubscriberState()
   const [survey, setSurvey] = useState(false)
+  const [report, setReport] = useState(false)
   useEffect(() => void getOnboarding().then((s) => setStruggles(s.answers.struggles)), [])
   useEffect(() => track('paywall_view', { source: 'gate' }), [])
 
@@ -262,6 +264,9 @@ export function HardPaywall() {
               Tell us why you left
             </button>
           )}
+          <button className="link" onClick={() => setReport(true)}>
+            Report a problem
+          </button>
         </div>
       </div>
 
@@ -287,6 +292,7 @@ export function HardPaywall() {
         )}
       </div>
       {survey && <CancelSurvey source="lapsed" onClose={() => setSurvey(false)} />}
+      {report && <FeedbackSheet source="paywall" onClose={() => setReport(false)} />}
     </div>
   )
 }

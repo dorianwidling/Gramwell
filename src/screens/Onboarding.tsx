@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { FeedbackSheet } from '../components/FeedbackSheet'
 import { ArrowLeft, Check, Dumbbell, Flame, HeartPulse, Leaf, Sparkles, Trophy } from 'lucide-react'
 import { APP_NAME, PRIVACY_URL, SOCIAL_PROOF, publicOrigin } from '../lib/brand'
 import { closeTheGap } from '../lib/plant'
@@ -470,6 +471,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string>()
   const [optIn, setOptIn] = useState(false)
+  const [report, setReport] = useState(false)
   const newAccount = mode === 'up' && !!a?.goal
   // The opt-in rides along with the answers, saved before leaving for Google so it survives the redirect.
   const withOptIn = async () => {
@@ -563,7 +565,13 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => (mode === 'in' && !a?.goal && onNew ? onNew() : (setMode(mode === 'in' ? 'up' : 'in'), setMsg(undefined)))}>
           {mode === 'in' ? (a?.goal ? 'New here? Create an account' : 'New here? Build my plan first') : 'I already have an account'}
         </button>
+        {mode === 'in' && (
+          <button type="button" className="link tiny" style={{ alignSelf: 'center' }} onClick={() => setReport(true)}>
+            Trouble signing in? Tell us
+          </button>
+        )}
       </div>
+      {report && <FeedbackSheet source="sign-in" onClose={() => setReport(false)} />}
     </>
   )
 }

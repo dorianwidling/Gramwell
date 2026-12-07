@@ -86,11 +86,12 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 | Name (Google sign-in) | Yes | No | Account management |
 | Other personal info (age, sex) | Yes | No | App functionality, Personalization |
 | Health info, Fitness info | Yes | No | App functionality, Personalization |
-| Photos | Processed only | No | App functionality |
+| Photos | Yes (optional: a screenshot attached to a bug report; meal and label photos are processed only) | No | App functionality |
 | App interactions | Yes | No | Analytics |
-| Other user-generated content | Yes | No | App functionality |
+| Other user-generated content | Yes (includes bug reports and feature requests) | No | App functionality |
 | Purchase history | Yes | No | App functionality, Analytics |
 | Device or other IDs | Yes | No | Analytics |
+| App info and performance → Diagnostics | Yes (optional: app version, phone model and OS sent with a bug report) | No | App functionality |
 
 - [ ] [Claude] Re-check this table against the code and privacy policy before submitting.
 
@@ -101,7 +102,7 @@ Personal accounts only ([Google's rules](https://support.google.com/googleplay/a
 - [ ] [Dorian] Add testers to License testing.
 - [ ] [Claude] Tester invite message.
 - [ ] [Dorian] Send invites; 12+ opted in.
-- [ ] [Claude] Feedback form; fix bugs; ship at least one update.
+- [ ] [Claude] Feedback form (built in: Settings → Help & feedback, see LAUNCH.md section 8); fix bugs; ship at least one update.
 - [ ] [Claude] Draft the Apply for production answers.
 - [ ] [Dorian] Apply for production (review up to ~7 days).
 
