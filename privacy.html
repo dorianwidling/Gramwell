@@ -5,50 +5,163 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Privacy policy · %APP_NAME%</title>
-    <style>
-      :root { --bg: #f6f4ef; --ink: #1a1a17; --ink-2: #67645c; --accent: #2f5d50; color-scheme: light dark; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #11110f; --ink: #f2efe8; --ink-2: #a9a59b; --accent: #86bba5; } }
-      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-      main { max-width: 680px; margin: 0 auto; padding: 40px 20px 80px; }
-      h1 { font-family: Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.2; margin: 0 0 6px; }
-      h2 { font-size: 18px; margin: 32px 0 6px; }
-      .muted { color: var(--ink-2); }
-      a { color: var(--accent); }
-    </style>
+    <meta name="description" content="What %APP_NAME% collects, why, who it's shared with, and how to delete it." />
+    <link rel="canonical" href="https://gramwell.app/privacy.html" />
+    <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
-    <main>
+    <header class="site-head scrolled">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32" />%APP_NAME%</a>
+        <nav class="nav" aria-label="Main">
+          <a class="hide-sm" href="/#features">Features</a>
+          <a class="hide-sm" href="/#pricing">Pricing</a>
+          <a class="btn btn-sm" href="/app">Open %APP_NAME%</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="doc">
       <h1>Privacy policy</h1>
-      <p class="muted">%APP_NAME% · Last updated December 6, 2026</p>
-      <p>%APP_NAME% is a macro tracker. This page explains what it stores, where, and who it's shared with.</p>
-      <h2>What we store</h2>
-      <p>If you create an account: your email address and password (handled by Supabase Auth), your answers to the setup questions (your goal, how you eat, foods you avoid, what makes protein hard for you, what you hope changes, how active you are, and the age, height, weight and sex used to work out your plan), whether you agreed to receive marketing email and when, and the things you log so they sync between your devices. That means foods, recipes, meal logs, presets, daily targets, food preferences, weigh-ins and calories burned. If you connect Oura, we store the connection so we can read your daily activity calories.</p>
-      <p>Without an account, everything stays on your device.</p>
-      <h2>Where it's stored</h2>
-      <p>Synced data is stored with Supabase, our database provider, and protected so only you can read your own records. Foods and recipes you add to a household are shared with that household's members. Logs, targets, weigh-ins and preferences are never shared.</p>
+      <p class="updated">Last updated December 7, 2026</p>
+
+      <div class="summary">
+        <h2>The short version</h2>
+        <ul>
+          <li>We collect what %APP_NAME% needs to work: your account, your plan and what you log.</li>
+          <li>We don't sell your data, show ads, or use third-party analytics or advertising trackers.</li>
+          <li>Your body stats and food logs never go to our email tool.</li>
+          <li>AI features only send what that feature needs, only after you agree, and Anthropic doesn't train on it.</li>
+          <li>You can delete your account and its data at any time from Settings.</li>
+        </ul>
+      </div>
+
+      <ul class="toc">
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#collect">What we collect</a></li>
+        <li><a href="#use">How we use it</a></li>
+        <li><a href="#email">Email</a></li>
+        <li><a href="#analytics">Usage records</a></li>
+        <li><a href="#ai">AI features</a></li>
+        <li><a href="#providers">Who we share with</a></li>
+        <li><a href="#retention">How long we keep it</a></li>
+        <li><a href="#rights">Your rights</a></li>
+        <li><a href="#delete">Deleting your data</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+
+      <h2 id="who">Who we are</h2>
+      <p>%APP_NAME% is a macro tracker for people who eat plants, made by %COMPANY%, %COMPANY_LOCATION% ("we", "us"). We are responsible for your personal information in %APP_NAME%, on the Android app, the web app at gramwell.app/app and this website. Questions about privacy go to <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a>.</p>
+
+      <h2 id="collect">What we collect</h2>
+      <h3>Your account</h3>
+      <p>Your email address and password (the password is handled by Supabase Auth and we never see it). If you sign in with Google, Google shares your name, email address and profile picture link with us. We use your email to run your account and your first name to address you.</p>
+      <h3>Your plan</h3>
+      <p>Your answers to the setup questions: your goal, how you eat, foods you avoid, what makes protein hard for you, what you hope changes, how active you are, and the age, height, weight and sex used to work out your targets.</p>
+      <h3>What you log</h3>
+      <p>Foods, recipes, meal logs, presets, daily targets, food preferences, weigh-ins and calories burned, so they sync between your devices. Without an account, everything stays on your device. If you connect a wearable such as Oura, we store the connection so we can read your daily activity calories.</p>
+      <p>Some of this, like your weight, body measurements and what you eat, is health-related information. By entering it you agree to us using it to give you your plan and track your progress, and for nothing else. You can change or delete it at any time.</p>
+      <h3>Email preferences</h3>
+      <p>Whether you agreed to receive marketing email, when, and the exact wording you agreed to.</p>
+      <h3>Usage records, feedback and purchases</h3>
+      <p>Described in detail below: <a href="#analytics">how people find and use %APP_NAME%</a>, <a href="#feedback">bug reports</a> and <a href="#purchases">purchases</a>.</p>
+      <h3>This website</h3>
+      <p>The website sets no cookies and has no analytics or advertising trackers. Like every website, our host (Vercel) keeps standard server logs, including IP addresses, for a short time to keep the site running and secure. The web app stores your log in your browser's own storage so it works offline.</p>
+
+      <h2 id="use">How we use it</h2>
+      <ul>
+        <li><b>To provide %APP_NAME%:</b> your account, plan, targets, sync, recipes and the features you use. This is needed to deliver the service you signed up for.</li>
+        <li><b>To send account and subscription email,</b> such as sign-in links and your trial ending.</li>
+        <li><b>To send tips, recipes and offers,</b> only if you opted in. You can withdraw at any time.</li>
+        <li><b>To run AI features,</b> only after you agree in the app.</li>
+        <li><b>To understand what works</b> (which links bring people, where the sign-up steps lose them, why people cancel) and to fix bugs. This is our legitimate interest in running and improving %APP_NAME%, and the records are kept to a minimum.</li>
+        <li><b>To keep the service safe</b> and prevent abuse, and to keep the records the law requires, such as for tax.</li>
+      </ul>
+      <p>If you're in the European Economic Area or the United Kingdom, these are our legal bases: performing our contract with you, your consent (marketing email, AI features and the health-related information you enter), our legitimate interests, and our legal obligations.</p>
+
       <h2 id="email">Email</h2>
       <p>We send emails about your account and subscription, such as your trial ending. If you tick <b>Email me protein tips, recipes and offers</b> when you create your account, we also send you tips, recipes and offers. That box is never ticked for you. We keep a record of when you agreed and the wording you agreed to. Every marketing email has an unsubscribe link, and you can also ask us to stop at %SUPPORT_EMAIL%. Unsubscribing doesn't affect your account.</p>
-      <p>To send these emails we use GoHighLevel, our customer relationship tool, which sends through Amazon Web Services (Amazon SES). We share with them your email address, your first name if you signed up with Google, your subscription status (for example, on a trial or subscribed), whether you use the Android app or the website, and your setup answers about your goal, how you eat, foods you avoid, what makes protein hard for you, what you hope changes and how active you are. We use these answers to send you emails that fit you. Your age, height, weight, sex, food logs and other tracking data are never shared with them. When you delete your account, your Gramwell details are removed from GoHighLevel too.</p>
+      <p>To send these emails we use GoHighLevel, our customer relationship tool, which sends through Amazon Web Services (Amazon SES). We share with them your email address, your first name if you signed up with Google, your subscription status (for example, on a trial or subscribed), whether you use the Android app or the website, the link or source you first came from, and your setup answers about your goal, how you eat, foods you avoid, what makes protein hard for you, what you hope changes and how active you are. We use these answers to send you emails that fit you. Your age, height, weight, sex, food logs and other tracking data are never shared with them. When you delete your account, your %APP_NAME% details are removed from GoHighLevel too.</p>
+
       <h2 id="analytics">How people find and use %APP_NAME%</h2>
       <p>To learn which of our posts and links bring people to %APP_NAME%, and where the sign-up and subscription steps lose people, %APP_NAME% keeps its own simple usage records. Nothing goes to an analytics or advertising company.</p>
       <p>When you open one of our short links (gramwell.app/go/…), we record the link, the time, your country, the kind of device, and whether it opened inside an app such as Instagram. We don't keep your IP address: to count unique visitors, it is combined with your browser details and a secret that changes daily, and turned into a code that can't be turned back.</p>
-      <p>In the app, a random id is created on your device the first time it opens. With it we record steps like opening the app, which setup screen you reached, creating an account, seeing the subscription screen, choosing a plan and starting a purchase, plus the link you first came from. On Android, Google Play tells the app which link led to the install. Once you have an account these records are linked to it, along with your subscription events from Google Play (start, renewal, cancellation, refund, and the price), so we can see what works. During setup, if you didn't arrive through one of our links, we ask who sent you (for example Instagram, a friend or a creator, whose name you can type); answering is optional and it's kept with your account. If you cancel, we may ask why; answering is optional, and what you write is kept with your account. Your food logs, body stats and anything you type into the app are never part of these records. Only the %APP_NAME% owner can see them, and they are deleted or unlinked from you when you delete your account.</p>
+      <p>In the app, a random id is created on your device the first time it opens. With it we record steps like opening the app, which setup screen you reached, creating an account, seeing the subscription screen, choosing a plan and starting a purchase, plus the link you first came from. On Android, Google Play tells the app which link led to the install. Once you have an account these records are linked to it, along with your subscription events from Google Play (start, renewal, cancellation, refund, and the price), so we can see what works. During setup, if you didn't arrive through one of our links, we ask who sent you (for example Instagram, a friend or a creator, whose name you can type); answering is optional and it's kept with your account. If you cancel, we may ask why; answering is optional, and what you write is kept with your account. Your food logs, body stats and anything you type into the app are never part of these records. Only the %APP_NAME% team can see them, and they are deleted or unlinked from you when you delete your account.</p>
+
       <h2 id="feedback">Bug reports and feature requests</h2>
-      <p>If you send a bug report or feature request from the app, we keep what you write, the screenshot if you add one, your account email (or the email you type, if you're signed out and choose to give one), whether you have a subscription, and a few details about the app and your phone so we can look into it: the app version, phone model, operating system version, screen size, language and which screen you were on. We don't include your food log. Reports are stored with Supabase, and an email about each one is sent to the %APP_NAME% owner through Amazon Web Services (Amazon SES). Only the %APP_NAME% owner can see them. They're deleted when you delete your account, or when you ask at %SUPPORT_EMAIL%.</p>
-      <h2>AI features (%PRO_NAME%)</h2>
-      <p>The AI features are powered by Claude, made by Anthropic. Nothing is sent to Anthropic until you agree in the app and then use a feature. When you do, we send only what that feature needs: the photo you take of a meal or nutrition label, a recipe link or text you import, or, for macro ideas and the coach, today's totals and log, your targets, foods you log often, your food preferences and the questions you ask the coach. Coach conversations are kept on your device, not on our servers. Your email and account details are not sent. Anthropic processes the request to return a result and does not use it to train its models. Photos are not stored by %APP_NAME% after the estimate is returned. For each AI request we keep only which feature it was, the model and how much it cost, to keep the price of %PRO_NAME% sustainable; never the photo, question or answer. You can turn AI off in Settings at any time.</p>
-      <h2>Purchases</h2>
-      <p>Subscriptions are processed by Google Play. We use RevenueCat to check whether your subscription is active, identified by a random account id, not your name or email. Whether you're on a trial, subscribed or cancelled is passed to our email tool (see Email above). We keep a record of your subscription events and what was charged, to understand revenue and why people cancel. We never see your payment details.</p>
-      <h2>Packaged food data</h2>
-      <p>Barcode lookups and product searches are sent to Open Food Facts. They include the barcode or search text only.</p>
-      <h2>What we don't do</h2>
-      <p>We don't sell or rent your data, share your email with advertisers, show ads, or use third-party analytics or tracking.</p>
-      <h2>Deleting your data</h2>
-      <p>In the app, go to Settings and tap <b>Delete account</b>. This deletes your account and all your synced personal data straight away, including your Gramwell details in our email tool. See <a href="/delete-account.html">how to delete your account</a> for other options.</p>
-      <h2>Health information</h2>
+      <p>If you send a bug report or feature request from the app, we keep what you write, the screenshot if you add one, your account email (or the email you type, if you're signed out and choose to give one), whether you have a subscription, and a few details about the app and your phone so we can look into it: the app version, phone model, operating system version, screen size, language and which screen you were on. We don't include your food log. Reports are stored with Supabase, and an email about each one is sent to the %APP_NAME% team through Amazon Web Services (Amazon SES). Only the %APP_NAME% team can see them. They're deleted when you delete your account, or when you ask at %SUPPORT_EMAIL%.</p>
+
+      <h2 id="ai">AI features</h2>
+      <p>The AI features (meal and label photos, recipe import, macro ideas and the coach) are powered by Claude, made by Anthropic. Nothing is sent to Anthropic until you agree in the app and then use a feature. When you do, we send only what that feature needs: the photo you take of a meal or nutrition label, a recipe link or text you import, or, for macro ideas and the coach, today's totals and log, your targets, foods you log often, your food preferences and the questions you ask the coach. Coach conversations are kept on your device, not on our servers. Your email and account details are not sent. Anthropic processes the request to return a result and does not use it to train its models. Photos are not stored by %APP_NAME% after the estimate is returned. For each AI request we keep only which feature it was, the model and how much it cost, to keep the price of %PRO_NAME% sustainable; never the photo, question or answer. You can turn AI off in Settings at any time.</p>
+      <p>AI answers can be wrong. The coach gives general nutrition information, not medical or dietary advice.</p>
+
+      <h2 id="purchases">Purchases</h2>
+      <p>Subscriptions are processed by Google Play. We never see your card or payment details. We use RevenueCat to check whether your subscription is active, identified by a random account id, not your name or email. Whether you're on a trial, subscribed or cancelled is passed to our email tool (see <a href="#email">Email</a>). We keep a record of your subscription events and what was charged, to understand revenue and why people cancel, and for our accounts.</p>
+
+      <h2 id="providers">Who we share with</h2>
+      <p>We don't sell or rent your personal information, and we don't share it with advertisers. We share it only with these service providers, who process it for us under contract and only to provide their service:</p>
+      <table class="table">
+        <thead><tr><th>Provider</th><th>What for</th><th>What they get</th></tr></thead>
+        <tbody>
+          <tr><td>Supabase</td><td>Accounts, database, sync, file storage</td><td>Your account and everything you sync</td></tr>
+          <tr><td>Google</td><td>Google sign-in, Google Play billing and install referrer</td><td>What you share with Google when you sign in or subscribe</td></tr>
+          <tr><td>RevenueCat</td><td>Checking your subscription</td><td>A random account id and your Google Play purchase records</td></tr>
+          <tr><td>Anthropic</td><td>AI features, only after you agree</td><td>Only what the feature you use needs (see <a href="#ai">AI features</a>)</td></tr>
+          <tr><td>GoHighLevel</td><td>Our email list and customer relationship tool</td><td>See <a href="#email">Email</a>. Never body stats or logs</td></tr>
+          <tr><td>Amazon Web Services</td><td>Sending email (Amazon SES)</td><td>Email address and the email's content</td></tr>
+          <tr><td>Vercel</td><td>Hosting this website and the web app</td><td>Standard server logs</td></tr>
+          <tr><td>Open Food Facts</td><td>Barcode lookups and packaged food search</td><td>The barcode or search text only</td></tr>
+        </tbody>
+      </table>
+      <p>Foods and recipes you add to a household are shared with that household's members. Logs, targets, weigh-ins and preferences are never shared with them.</p>
+      <p>We may also disclose information if the law requires it, to protect someone's safety, or as part of a sale or merger of the business, in which case this policy continues to apply to your information.</p>
+
+      <h2 id="transfers">Where your data is stored</h2>
+      <p>Our providers store and process data in the United States and other countries, which may have different data protection laws than where you live. Where the law requires it, such as for transfers out of the European Economic Area or the United Kingdom, we rely on our providers' standard contractual clauses or equivalent safeguards. Your synced data is protected so that only you can read your own records.</p>
+
+      <h2 id="retention">How long we keep it</h2>
+      <ul>
+        <li><b>Your account and everything you log:</b> until you delete it or your account.</li>
+        <li><b>Usage records and bug reports:</b> until you delete your account, when they're deleted or no longer linked to you.</li>
+        <li><b>Subscription and AI cost records:</b> kept for our accounts and tax, no longer linked to you once you delete your account.</li>
+        <li><b>Email list:</b> until you delete your account. Unsubscribing stops marketing email straight away.</li>
+        <li><b>Server logs:</b> a short time, set by our providers.</li>
+      </ul>
+
+      <h2 id="rights">Your rights</h2>
+      <p>You can ask to see the personal information we hold about you, correct it, get a copy, or have it deleted, and you can withdraw your consent to marketing email or AI features at any time. Much of this you can do yourself in the app. For anything else, email <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a> and we'll answer within 30 days.</p>
+      <p>In Canada you can also complain to the Office of the Privacy Commissioner of Canada. In the European Economic Area or the United Kingdom you also have the right to object to processing based on our legitimate interests, to restrict processing, and to complain to your local data protection authority. If you live in a US state with a privacy law, such as California, you have the rights that law gives you; we don't sell or share personal information for targeted advertising, and we won't treat you differently for using your rights.</p>
+
+      <h2 id="delete">Deleting your data</h2>
+      <p>In the app, go to Settings and tap <b>Delete account</b>. This deletes your account and all your synced personal data straight away, including your %APP_NAME% details in our email tool. See <a href="/delete-account.html">how to delete your account</a> for other options. Deleting your account doesn't cancel a Google Play subscription; cancel that in Google Play.</p>
+
+      <h2 id="security">Security</h2>
+      <p>Data is encrypted in transit, database access rules mean each person can only read their own records, and only the %APP_NAME% team can see the private dashboard. No system is perfectly secure, so if we ever learn of a breach that affects you, we'll tell you and the authorities as the law requires.</p>
+
+      <h2 id="children">Children</h2>
+      <p>%APP_NAME% is for adults and is not meant for anyone under 18. We don't knowingly collect information from children. If you think a child has given us information, email us and we'll delete it.</p>
+
+      <h2 id="health">Health information</h2>
       <p>%APP_NAME% is not a medical device. Nutrition numbers, especially AI estimates, are approximate and are not medical advice.</p>
-      <h2>Contact</h2>
-      <p>Questions: %SUPPORT_EMAIL%.</p>
+
+      <h2 id="changes">Changes to this policy</h2>
+      <p>We'll update this page when what we collect or who we share it with changes, and change the date at the top. If a change matters, we'll tell you in the app or by email before it takes effect.</p>
+
+      <h2 id="contact">Contact</h2>
+      <p>%COMPANY%, %COMPANY_LOCATION%<br /><a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a></p>
     </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28" />%APP_NAME%</a>
+        <nav aria-label="Footer">
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/delete-account.html">Delete your account</a>
+          <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a>
+        </nav>
+        <p class="legal">© %YEAR% %COMPANY%, %COMPANY_LOCATION%.</p>
+      </div>
+    </footer>
   </body>
 </html>

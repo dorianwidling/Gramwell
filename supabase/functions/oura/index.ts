@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
       const u = new URL(req.url)
       const state = u.searchParams.get('state') ?? ''
       const code = u.searchParams.get('code')
-      const back = (status: string) => Response.redirect(`${APP_URL}/#trends?oura=${status}`, 302)
+      const back = (status: string) => Response.redirect(`${APP_URL}/app#trends?oura=${status}`, 302)
       if (!code) return back('cancelled')
       const { data: st } = await admin.from('oauth_states').delete().eq('state', state).select().maybeSingle()
       if (!st || Date.now() - new Date(st.created_at).getTime() > 15 * 60 * 1000) return back('expired')

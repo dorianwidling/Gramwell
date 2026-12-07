@@ -2,19 +2,339 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // gramwell.app used to be the app itself. Sign-in returns, invite links, Oura and old bookmarks
+      // that point at an app screen, and the installed web app, go straight to /app.
+      ;(function () {
+        var l = location
+        var h = l.hash.slice(1)
+        var q = new URLSearchParams(l.search)
+        var appHash = /^(today|presets|recipes|foods|trends|settings|join=|access_token=|refresh_token=|error=|error_code=|type=)/.test(h)
+        var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone
+        if (appHash || q.has('code') || q.has('error_description') || installed) l.replace('/app' + l.search + l.hash)
+        if (%PLAY_LIVE%) document.documentElement.classList.add('play-live')
+      })()
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>%APP_NAME%: the plant protein tracker for vegans and vegetarians</title>
+    <meta name="description" content="%APP_NAME% is the macro tracker built for vegans and vegetarians. See your protein gap, close it with the fewest calories, check complete protein, and cook from high-protein vegan recipes." />
+    <link rel="canonical" href="https://gramwell.app/" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#11110f" media="(prefers-color-scheme: dark)" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="description" content="%APP_NAME%: %TAGLINE%" />
-    <title>%APP_NAME%</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%APP_NAME%" />
+    <meta property="og:title" content="%APP_NAME%: %TAGLINE%" />
+    <meta property="og:description" content="The macro tracker built for vegans and vegetarians. Know your protein gap and close it, every day." />
+    <meta property="og:url" content="https://gramwell.app/" />
+    <meta property="og:image" content="https://gramwell.app/pwa-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="/src/site/site.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "%APP_NAME%",
+        "operatingSystem": "Android",
+        "applicationCategory": "HealthApplication",
+        "description": "Macro tracker for vegans and vegetarians: %TAGLINE%",
+        "url": "https://gramwell.app/",
+        "publisher": { "@type": "Organization", "name": "%COMPANY%" }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32" />%APP_NAME%</a>
+        <nav class="nav" aria-label="Main">
+          <a class="hide-sm" href="#features">Features</a>
+          <a class="hide-sm" href="#pricing">Pricing</a>
+          <a class="hide-sm" href="#faq">FAQ</a>
+          <a href="/app" data-app>Sign in</a>
+          <a class="btn btn-sm" href="/app" data-app>Get my plan</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <p class="eyebrow">For vegans and vegetarians</p>
+            <h1 class="display">Hit your protein on plants, <span class="p">every day.</span></h1>
+            <p class="lede">%APP_NAME% is the macro tracker built around plant protein. It shows how far you are from your target and the fewest-calorie way to close the gap, with foods and recipes you actually eat.</p>
+            <div class="hero-cta">
+              <a class="btn" href="%PLAY_URL%" data-play target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.7-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5Z" /></svg>
+                Get it on Google Play
+              </a>
+              <a class="btn" href="/app" data-app data-soon>Build my protein plan</a>
+              <a class="btn btn-ghost" href="/app" data-app data-play>Build my plan on the web</a>
+              <span class="soon" data-soon>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.7-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5Z" /></svg>
+                Coming soon to Google Play
+              </span>
+            </div>
+            <p class="hero-note">%TRIAL_DAYS%-day free trial, then %PRICE_YEAR% a year. Cancel anytime in Google Play.</p>
+          </div>
+
+          <div class="stage" aria-label="The Today screen in %APP_NAME%">
+            <div class="bubble q"><small>You, 8 pm</small>I'm 28 g short on protein. Help?</div>
+            <div class="phone" aria-hidden="true">
+              <div class="screen">
+                <div class="sb num"><span>8:04</span><span>●●● 87%</span></div>
+                <div class="today"><b>Today</b><span class="chip">Synced</span></div>
+                <div class="card ring-card">
+                  <div class="ring">
+                    <svg viewBox="0 0 104 104"><circle class="track" cx="52" cy="52" r="46" fill="none" stroke-width="10" /><circle class="bar" cx="52" cy="52" r="46" fill="none" stroke-width="10" /></svg>
+                    <div class="mid num"><b>112</b><span>of 140 g</span></div>
+                  </div>
+                  <div class="macros num">
+                    <div>
+                      <div class="macro-row"><span>Kcal</span><b>1,690 / 2,300</b></div>
+                      <div class="mbar"><i style="width: 73%; background: var(--ink)"></i></div>
+                    </div>
+                    <div>
+                      <div class="macro-row"><span>Carbs</span><b>182 / 280 g</b></div>
+                      <div class="mbar"><i style="width: 65%; background: var(--carbs)"></i></div>
+                    </div>
+                    <div>
+                      <div class="macro-row"><span>Fat</span><b>52 / 75 g</b></div>
+                      <div class="mbar"><i style="width: 69%; background: var(--fat)"></i></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="card gap-card num">
+                  <div class="gap-head">Close your gap <span>28 g to go</span></div>
+                  <div class="gap-row"><span>Seitan <em>· 115 g</em></span><b>+29 g · 162 kcal</b></div>
+                  <div class="gap-row"><span>Tofu, firm <em>· 165 g</em></span><b>+29 g · 238 kcal</b></div>
+                  <div class="gap-row"><span>Edamame <em>· 240 g</em></span><b>+29 g · 290 kcal</b></div>
+                </div>
+                <div class="card amino">
+                  <span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>
+                  <span><b>Complete protein</b> <span class="muted">· lysine and methionine covered</span></span>
+                </div>
+              </div>
+            </div>
+            <div class="bubble a"><small>Coach</small>165 g of firm tofu gets you there for 238 kcal. I'd eat it for you, but I don't have a stomach.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tight">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="eyebrow">Sound familiar?</p>
+            <h2 class="display">Protein on plants is doable. Knowing you got there is the hard part.</h2>
+          </div>
+          <div class="quotes">
+            <div class="quote"><p>“I never know if I ate enough protein.”</p><span>%APP_NAME% keeps a live count against a target set for you, so there's no guessing at the end of the day.</span></div>
+            <div class="quote"><p>“High-protein meals blow my calories.”</p><span>Every food shows its protein per 100 calories, so you can see the lean options at a glance.</span></div>
+            <div class="quote"><p>“I eat the same few things and get bored.”</p><span>Thirty-two high-protein vegan recipes, ready to cook and log, with the protein per serving worked out.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="eyebrow">What's inside</p>
+            <h2 class="display">Everything a plant-based tracker should have been all along.</h2>
+          </div>
+          <div class="features">
+            <div class="feature big">
+              <div>
+                <div class="ic p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg></div>
+                <h3>Protein per 100 calories, on every food</h3>
+                <p>The one number that tells you whether a food is worth building a day around. Seitan and tofu score high, peanut butter less so. Now you can see it before you eat it.</p>
+              </div>
+              <div class="mini num">
+                <div class="mini-row"><b>Seitan</b><span class="score top">17.7 g/100 kcal</span></div>
+                <div class="mini-row"><b>Tofu, firm</b><span class="score top">12 g/100 kcal</span></div>
+                <div class="mini-row"><b>Lentils</b><span class="score good">7.0 g/100 kcal</span></div>
+                <div class="mini-row"><b>Peanut butter</b><span class="score none">4.3 g/100 kcal</span></div>
+              </div>
+            </div>
+            <div class="feature">
+              <div class="ic p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" /></svg></div>
+              <h3>Protein gap closer</h3>
+              <p>Short at 6 pm? One tap shows the plant foods and recipes that fill the gap for the fewest calories.</p>
+            </div>
+            <div class="feature">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6" /><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993" /><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993" /><path d="m17 6-2.891-2.891" /><path d="m7 18 2.891 2.891" /><path d="m10 16 1.5 1.5" /><path d="m14 8-1.5-1.5" /></svg></div>
+              <h3>Complete protein check</h3>
+              <p>Know your day covers lysine and methionine, the two amino acids plant diets run short on, and what to add if it doesn't.</p>
+            </div>
+            <div class="feature">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></svg></div>
+              <h3>A plant-only food database</h3>
+              <p>No scrolling past chicken breast. Tofu, tempeh, seitan, TVP, legumes, grains and the rest, by the gram, plus barcode scanning for packaged foods.</p>
+            </div>
+            <div class="feature">
+              <div class="ic p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg></div>
+              <h3>High-protein vegan recipes</h3>
+              <p>Quick meals and slow weekend ones, preloaded and ready to log in one tap. Scale any recipe up or down.</p>
+            </div>
+          </div>
+          <ul class="also">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M8 7v10" /><path d="M12 7v10" /><path d="M17 7v10" /></svg>Barcode scanning</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>Meal and label photos</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>Recipe import from any link</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></svg>One-tap meal presets</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17" /><path d="M16 7h6v6" /></svg>Weight and calorie trends</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>Share recipes with your household</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap">
+          <div class="sec-head">
+            <p class="eyebrow">Preloaded recipes</p>
+            <h2 class="display">32 recipes, built for protein, ready on day one.</h2>
+            <p class="lede">Every ingredient is weighed and every serving worked out, so logging dinner takes one tap.</p>
+          </div>
+          <div class="recipes num">
+            <div class="recipe"><b>Seitan steaks, mushroom gravy &amp; mash</b><span><em>58 g protein</em> · 555 kcal</span></div>
+            <div class="recipe"><b>Teriyaki tofu rice bowl</b><span><em>50 g protein</em> · 15 min</span></div>
+            <div class="recipe"><b>Loaded tofu scramble on toast</b><span><em>45 g protein</em> · 12 min</span></div>
+            <div class="recipe"><b>Chocolate peanut protein smoothie</b><span><em>42 g protein</em> · 3 min</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap coach">
+          <div>
+            <p class="eyebrow">The coach</p>
+            <h2 class="display">Ask anything about plant protein. Get a straight answer.</h2>
+            <p class="lede">The coach knows your targets and what you ate today, so its answers fit your day, not a textbook. Ten questions a day are included with your subscription.</p>
+          </div>
+          <div class="chat">
+            <div class="msg me">What's an easy high-protein snack that isn't another protein bar?</div>
+            <div class="msg ai">An edamame snack bowl: 20 g of protein for about 220 calories, and four minutes of effort. Speaking as a language model, I find edamame deeply impressive.</div>
+            <div class="msg me">Is my day a complete protein?</div>
+            <div class="msg ai">Yes. Your tofu and lentils cover lysine, and the oats this morning helped with methionine. Nicely done.</div>
+            <div class="note">General nutrition information, not medical advice.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap">
+          <div class="sec-head center">
+            <p class="eyebrow">How it works</p>
+            <h2 class="display">Your protein target in a minute.</h2>
+          </div>
+          <div class="steps">
+            <div class="step"><h3>Answer a few questions</h3><p>How you eat, your goal and how active you are. It takes about a minute.</p></div>
+            <div class="step"><h3>Get your plan</h3><p>Calories, carbs, fat and a protein target set a little higher for plant protein, explained in plain words.</p></div>
+            <div class="step"><h3>Log and close the gap</h3><p>Log by the gram, from recipes or a photo. When you're short, %APP_NAME% shows you how to finish the day.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pricing">
+        <div class="wrap">
+          <div class="sec-head center">
+            <p class="eyebrow">Pricing</p>
+            <h2 class="display">Try it free for %TRIAL_DAYS% days.</h2>
+            <p class="lede">One subscription, everything included. No ads, ever.</p>
+          </div>
+          <div class="plans num">
+            <div class="plan best">
+              <span class="tag">BEST VALUE · SAVE %YEAR_SAVING%</span>
+              <h3>Yearly</h3>
+              <div class="price">%PRICE_YEAR%<small> / year</small></div>
+              <div class="per">Just %PRICE_YEAR_PER_WEEK% a week, after a %TRIAL_DAYS%-day free trial</div>
+              <ul>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>Every feature, including the coach</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>Nothing to pay until your trial ends</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>Cancel anytime in Google Play</li>
+              </ul>
+            </div>
+            <div class="plan">
+              <h3>Monthly</h3>
+              <div class="price">%PRICE_MONTH%<small> / month</small></div>
+              <div class="per">Billed monthly, cancel anytime</div>
+              <ul>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>Every feature, including the coach</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>Your log syncs across devices</li>
+              </ul>
+            </div>
+          </div>
+          <p class="plans-note">Prices in US dollars. Google Play shows the price in your currency before you subscribe. The yearly plan's free trial becomes a paid subscription unless you cancel at least 24 hours before it ends. See the <a href="/terms.html">terms</a>.</p>
+        </div>
+      </section>
+
+      <section id="faq" class="band">
+        <div class="wrap">
+          <div class="sec-head center">
+            <p class="eyebrow">Questions</p>
+            <h2 class="display">Good to know</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Is %APP_NAME% only for vegans?</summary>
+              <p>It's built for anyone eating mostly or only plants. The food database and recipes are plant-based, and vegetarians can add any other food they eat, like eggs or dairy, by the gram or by barcode.</p>
+            </details>
+            <details>
+              <summary>Why is my protein target higher than other apps give me?</summary>
+              <p>Plant protein digests slightly less completely than animal protein, so %APP_NAME% sets your target a little higher to make up for it. Your plan explains the number in plain words.</p>
+            </details>
+            <details>
+              <summary>Is there an iPhone app?</summary>
+              <p>%APP_NAME% is on Android first. You can also use it in any web browser, on any phone or computer, with the same account, and your log syncs between them.</p>
+            </details>
+            <details>
+              <summary>Is there a free version?</summary>
+              <p>No, and that's on purpose: no ads, no selling your data, and a product we can keep improving. Instead you get a %TRIAL_DAYS%-day free trial of everything, and you can cancel in Google Play before it ends without paying a cent.</p>
+            </details>
+            <details>
+              <summary>How do I cancel?</summary>
+              <p>In Google Play, go to Payments &amp; subscriptions, then Subscriptions, and cancel %APP_NAME%. You keep access until the end of the period you paid for.</p>
+            </details>
+            <details>
+              <summary>What happens to my data?</summary>
+              <p>Your log is yours. We don't sell data, show ads or use third-party trackers, and you can delete your account and everything in it from Settings. Read the <a href="/privacy.html">privacy policy</a>.</p>
+            </details>
+            <details>
+              <summary>Is this medical or dietary advice?</summary>
+              <p>No. %APP_NAME% gives general nutrition information, and numbers, especially AI estimates, are approximate. For a health condition, pregnancy or an eating disorder, talk to your doctor or a registered dietitian.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap">
+          <div class="box">
+            <h2 class="display">Tomorrow, hit your protein.</h2>
+            <p class="lede">Get your plan in a minute, then let %APP_NAME% handle the maths.</p>
+            <div class="hero-cta">
+              <a class="btn" href="%PLAY_URL%" data-play target="_blank" rel="noopener">Get it on Google Play</a>
+              <a class="btn" href="/app" data-app data-soon>Build my protein plan</a>
+              <span class="soon" data-soon>Coming soon to Google Play</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28" />%APP_NAME%</a>
+        <nav aria-label="Footer">
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/delete-account.html">Delete your account</a>
+          <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a>
+        </nav>
+        <p class="legal">© %YEAR% %COMPANY%, %COMPANY_LOCATION%. %APP_NAME% gives general nutrition information and is not a medical device. Google Play is a trademark of Google LLC.</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/site/home.ts"></script>
   </body>
 </html>

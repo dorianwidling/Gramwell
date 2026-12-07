@@ -5,33 +5,109 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Terms of use · %APP_NAME%</title>
-    <style>
-      :root { --bg: #f6f4ef; --ink: #1a1a17; --ink-2: #67645c; --accent: #2f5d50; color-scheme: light dark; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #11110f; --ink: #f2efe8; --ink-2: #a9a59b; --accent: #86bba5; } }
-      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-      main { max-width: 680px; margin: 0 auto; padding: 40px 20px 80px; }
-      h1 { font-family: Georgia, serif; font-weight: 500; font-size: 34px; line-height: 1.2; margin: 0 0 6px; }
-      h2 { font-size: 18px; margin: 32px 0 6px; }
-      .muted { color: var(--ink-2); }
-      a { color: var(--accent); }
-    </style>
+    <meta name="description" content="The terms for using %APP_NAME% and %PRO_NAME%, including subscriptions, free trials and cancelling." />
+    <link rel="canonical" href="https://gramwell.app/terms.html" />
+    <link rel="stylesheet" href="/src/site/site.css" />
   </head>
   <body>
-    <main>
+    <header class="site-head scrolled">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32" />%APP_NAME%</a>
+        <nav class="nav" aria-label="Main">
+          <a class="hide-sm" href="/#features">Features</a>
+          <a class="hide-sm" href="/#pricing">Pricing</a>
+          <a class="btn btn-sm" href="/app">Open %APP_NAME%</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="doc">
       <h1>Terms of use</h1>
-      <p class="muted">%APP_NAME% · Last updated December 2, 2026</p>
-      <p>By using %APP_NAME% you agree to these terms.</p>
-      <h2>The app</h2>
-      <p>%APP_NAME% helps you log food and track macros. Nutrition data, including AI estimates and answers from the coach, may be inaccurate. The coach gives general nutrition information only. Nothing in %APP_NAME% is dietary or medical advice, and it does not replace a doctor or registered dietitian. Talk to a professional before making medical or dietary decisions.</p>
-      <h2>%PRO_NAME%</h2>
-      <p>%PRO_NAME% is an auto-renewing subscription billed through Google Play, monthly or yearly. A free trial, when offered, turns into a paid subscription at the end of the trial unless you cancel first. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period. You can manage or cancel it in Google Play under Subscriptions. Refunds follow Google Play's refund policy.</p>
-      <p>To keep the service available for everyone, AI features have generous daily limits.</p>
-      <h2>Your account</h2>
-      <p>Keep your password safe. Don't misuse the service, for example by trying to access other people's data or overloading it. You can delete your account at any time in Settings.</p>
-      <h2>Changes</h2>
-      <p>We may update these terms. If a change matters, we'll tell you in the app.</p>
-      <h2>Contact</h2>
-      <p>%SUPPORT_EMAIL%</p>
+      <p class="updated">Last updated December 7, 2026</p>
+
+      <div class="summary">
+        <h2>The short version</h2>
+        <ul>
+          <li>%PRO_NAME% is a subscription billed by Google Play. The yearly plan starts with a %TRIAL_DAYS%-day free trial.</li>
+          <li>It renews automatically until you cancel in Google Play. Cancel at least 24 hours before a renewal or the trial's end to avoid being charged.</li>
+          <li>%APP_NAME% gives general nutrition information. It isn't medical or dietary advice.</li>
+          <li>Be decent: don't misuse the service or other people's data.</li>
+        </ul>
+      </div>
+
+      <h2 id="agreement">1. These terms</h2>
+      <p>%APP_NAME% is provided by %COMPANY%, %COMPANY_LOCATION% ("we", "us"). These terms apply to the %APP_NAME% Android app, the web app at gramwell.app/app and this website. By creating an account or using %APP_NAME% you agree to them and to our <a href="/privacy.html">privacy policy</a>. If you don't agree, please don't use %APP_NAME%.</p>
+      <p>You must be at least 18 years old, or the age of majority where you live, to use %APP_NAME%.</p>
+
+      <h2 id="service">2. What %APP_NAME% does</h2>
+      <p>%APP_NAME% helps you plan and log what you eat and track macros, with a focus on plant protein. It includes a food database, recipes, a protein gap closer, a complete protein check, an AI coach and other AI features. We keep improving %APP_NAME%, so features may change, and we may add or remove features over time.</p>
+
+      <h2 id="health">3. Not medical advice</h2>
+      <p>Nutrition data in %APP_NAME%, including targets, the food database, recipes, AI estimates and answers from the coach, is approximate and may be inaccurate. %APP_NAME% gives general nutrition information only. Nothing in %APP_NAME% is medical or dietary advice, and it does not replace a doctor or registered dietitian. Talk to a professional before making medical or dietary decisions, especially if you have a health condition, are pregnant or breastfeeding, take medication, or have or have had an eating disorder. If you think you may have a medical emergency, call your local emergency number.</p>
+
+      <h2 id="subscription">4. %PRO_NAME%, trials and billing</h2>
+      <ul>
+        <li><b>Subscription required.</b> Using %APP_NAME% requires an active %PRO_NAME% subscription or free trial.</li>
+        <li><b>Plans.</b> %PRO_NAME% is an auto-renewing subscription, billed monthly or yearly through Google Play. Prices are shown in the app and in Google Play before you buy, in your local currency and including any taxes Google Play applies. Our US prices are currently %PRICE_MONTH% a month or %PRICE_YEAR% a year.</li>
+        <li><b>Free trial.</b> When a free trial is offered (currently %TRIAL_DAYS% days on the yearly plan), it turns into a paid subscription at the end of the trial unless you cancel at least 24 hours before it ends. One free trial per person.</li>
+        <li><b>Renewal.</b> Your subscription renews automatically at the end of each period, at the then-current price, unless you cancel at least 24 hours before the period ends. Google Play charges your payment method on file.</li>
+        <li><b>Cancelling.</b> Cancel any time in Google Play under Payments &amp; subscriptions, then Subscriptions. You keep access until the end of the period you've paid for. Deleting your %APP_NAME% account or uninstalling the app does not cancel your subscription.</li>
+        <li><b>Price changes.</b> If we change the price of your plan, Google Play will tell you in advance and, where required, ask for your agreement. A new price applies from your next renewal.</li>
+        <li><b>Refunds.</b> Payments are handled by Google Play, so refunds follow <a href="https://support.google.com/googleplay/answer/2479637" target="_blank" rel="noopener">Google Play's refund policy</a>. If something went wrong, email us and we'll help where we can.</li>
+        <li><b>Fair use of AI.</b> To keep the service available and the price fair, AI features have daily limits, such as a number of coach questions a day. Limits are shown in the app.</li>
+      </ul>
+      <p>If you're a consumer in the European Union or the United Kingdom, you normally have 14 days to withdraw from a purchase of digital services. Because %APP_NAME% starts straight away, you agree that the service begins as soon as your subscription or trial starts. Your mandatory consumer rights are not affected, and you can ask for a refund through Google Play or by emailing us.</p>
+
+      <h2 id="account">5. Your account</h2>
+      <p>Give accurate information, keep your password safe, and tell us if you think someone else has used your account. You're responsible for what happens in your account. You can delete your account at any time in Settings (see <a href="/delete-account.html">how to delete your account</a>).</p>
+
+      <h2 id="use">6. Using %APP_NAME% fairly</h2>
+      <p>Don't:</p>
+      <ul>
+        <li>try to access other people's accounts or data, or get around the subscription or AI limits;</li>
+        <li>overload, attack, scrape or reverse engineer the service, except where the law allows it;</li>
+        <li>use %APP_NAME% to break the law or to upload anything unlawful, harmful or that you don't have the rights to;</li>
+        <li>resell or share access to %APP_NAME%.</li>
+      </ul>
+      <p>We may suspend or close an account that breaks these rules. If we close your account without a good reason, we'll refund the unused part of your subscription.</p>
+
+      <h2 id="content">7. Your content</h2>
+      <p>What you add to %APP_NAME%, such as foods, recipes, logs and photos, stays yours. You give us permission to store and process it only to run %APP_NAME% for you, including sharing it with household members you invite, and with our service providers as our privacy policy describes. When you import a recipe from a website, make sure you're allowed to save it for your own use.</p>
+
+      <h2 id="ours">8. Our content</h2>
+      <p>%APP_NAME%, its design, name, logo, recipes and software belong to us or our licensors. You may use them for your own personal use while your subscription is active. Packaged food data comes from <a href="https://openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, available under the Open Database License. AI features are powered by Claude, made by Anthropic.</p>
+
+      <h2 id="ai">9. AI features</h2>
+      <p>AI features estimate nutrition from photos and text, and the coach answers your questions. AI can be confidently wrong. Check estimates that matter to you, and don't rely on AI answers for medical decisions.</p>
+
+      <h2 id="liability">10. Warranties and liability</h2>
+      <p>We work hard to make %APP_NAME% accurate and reliable, but it's provided "as is" and "as available". To the extent the law allows, we don't promise that it will be error-free or always available, or that it will help you reach any particular result.</p>
+      <p>To the extent the law allows, we aren't liable for indirect or consequential losses, or for losses caused by relying on nutrition numbers or AI answers, and our total liability to you is limited to what you paid us for %APP_NAME% in the 12 months before the claim. Nothing in these terms limits liability that can't be limited by law, or your rights as a consumer under the law where you live.</p>
+
+      <h2 id="ending">11. Ending</h2>
+      <p>You can stop using %APP_NAME% and delete your account at any time. If we ever stop offering %APP_NAME%, we'll tell you in advance, and refund any prepaid period we can't provide.</p>
+
+      <h2 id="law">12. Governing law</h2>
+      <p>These terms are governed by the laws of the province in Canada where %COMPANY% is based and the federal laws of Canada that apply there. If you're a consumer, you also keep the protection of the mandatory laws of the country where you live, and you can bring a claim in your local courts.</p>
+
+      <h2 id="changes">13. Changes to these terms</h2>
+      <p>We may update these terms. If a change matters, we'll tell you in the app or by email before it takes effect. If you keep using %APP_NAME% after that, the new terms apply. If you don't agree, you can cancel your subscription and delete your account.</p>
+
+      <h2 id="contact">14. Contact</h2>
+      <p>%COMPANY%, %COMPANY_LOCATION%<br /><a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a></p>
     </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="28" />%APP_NAME%</a>
+        <nav aria-label="Footer">
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/delete-account.html">Delete your account</a>
+          <a href="mailto:%SUPPORT_EMAIL%">%SUPPORT_EMAIL%</a>
+        </nav>
+        <p class="legal">© %YEAR% %COMPANY%, %COMPANY_LOCATION%.</p>
+      </div>
+    </footer>
   </body>
 </html>
