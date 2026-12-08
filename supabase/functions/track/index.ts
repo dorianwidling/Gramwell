@@ -22,6 +22,8 @@ const NAMES = new Set([
   'purchase_success', // { plan }
   'purchase_cancel', // { plan }
   'purchase_error', // { plan, message }
+  'paywall_no_plans', // Google Play returned no plans to the paywall
+  'paywall_plans_error', // { detail }: why plans failed to load
   'restore', // { ok }
   'play_redirect', // web paywall: tapped "start your trial in the Android app"
   'manage_subscription', // opened Google Play's subscription page

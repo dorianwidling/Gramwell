@@ -95,6 +95,7 @@ export function HardPaywall() {
   useEffect(() => void getOnboarding().then((s) => setStruggles(s.answers.struggles)), [])
   useEffect(() => track('paywall_view', { source: 'gate' }), [])
 
+  const [loadTry, setLoadTry] = useState(0)
   useEffect(() => {
     const done = (list: Option[]) => {
       const sorted = [...list].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'annual' ? -1 : 1))
@@ -105,15 +106,20 @@ export function HardPaywall() {
     getPackages().then(
       (p) => {
         const list = p.map(fromPackage).filter((o): o is Option => !!o)
-        if (!list.length) setMsg('No plans are available right now. Please try again in a minute.')
+        if (!list.length) {
+          setMsg('Google Play returned no plans for this account yet. Please try again in a minute.')
+          track('paywall_no_plans', { packages: p.length })
+        }
         done(list.length ? list : fallbackOptions())
       },
-      () => {
-        setMsg("Couldn't reach Google Play. Check your connection and try again.")
+      (e: unknown) => {
+        const detail = storeErrorText(e)
+        setMsg(`Couldn't load plans from Google Play. ${detail}`)
+        track('paywall_plans_error', { detail: detail.slice(0, 200) })
         done(fallbackOptions())
       },
     )
-  }, [canBuy])
+  }, [canBuy, loadTry])
 
   const annual = options?.find((o) => o.kind === 'annual')
   const monthly = options?.find((o) => o.kind === 'monthly')
@@ -278,6 +284,10 @@ export function HardPaywall() {
             </button>
             <div className="tiny faint center">{trial ? 'No charge today. Cancel any time.' : 'Cancel any time.'}</div>
           </>
+        ) : native && canBuy ? (
+          <button className="btn btn-accent btn-block ob-cta" disabled={busy} onClick={() => { setMsg(undefined); setLoadTry((n) => n + 1) }}>
+            Plans didn't load. Try again
+          </button>
         ) : native ? (
           <div className="small muted center">Purchases aren't set up in this build yet.</div>
         ) : (
@@ -328,4 +338,11 @@ function TimelineRow({ icon, title, sub, on }: { icon: React.ReactNode; title: s
       </div>
     </div>
   )
+}
+
+/** The store's own words, so a failed load says why instead of a generic line. */
+function storeErrorText(e: unknown): string {
+  const err = (e ?? {}) as { message?: string; code?: string | number; underlyingErrorMessage?: string; readableErrorCode?: string }
+  const parts = [err.readableErrorCode ?? err.code, err.underlyingErrorMessage ?? err.message].filter(Boolean)
+  return parts.length ? `(${parts.join(': ')})` : ''
 }
