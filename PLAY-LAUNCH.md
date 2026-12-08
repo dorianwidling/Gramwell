@@ -118,6 +118,12 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 - [ ] [Dorian] Promote build to Production with release notes; staged or full rollout.
 - [ ] [Dorian] Send for review (Managed publishing optional).
 - [ ] [Dorian] Real purchase from a non-tester phone; refund in Order management if wanted.
+
+After Google approves (decided: add the UK, Ireland, Australia and New Zealand):
+- [ ] [Dorian] Play Console → Production → Countries/regions: add United Kingdom, Ireland, Australia, New Zealand.
+- [ ] [Together] Review Play's automatic local prices for `pro_monthly` and `pro_annual` in GBP, EUR, AUD and NZD; round any awkward ones.
+- [ ] [Together] Confirm the `trial7` offer is available in the new countries (offer → regions).
+- [ ] [Claude] Check the privacy policy covers UK GDPR and the Australian Privacy Act (it mentions the UK and EU today, but not Australia), and update it before the countries go live.
 - [ ] [Dorian] Instagram bio `gramwell.app/go/bio`; `/go/play` points to the listing.
 
 ## Phase 8: First week after launch
