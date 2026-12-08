@@ -12,6 +12,13 @@ const config: CapacitorConfig = {
     // Matches the app's light background while the web view loads.
     backgroundColor: '#f6f4ef',
   },
+  plugins: {
+    // Only Google sign-in is used. Leaving Facebook on bundles the Facebook SDK, which adds the
+    // advertising ID (AD_ID) permission and makes Play ask us to declare ad ID use.
+    SocialLogin: {
+      providers: { google: true, facebook: false, apple: false, twitter: false },
+    },
+  },
 }
 
 export default config
