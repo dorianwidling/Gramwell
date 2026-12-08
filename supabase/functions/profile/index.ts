@@ -2,6 +2,7 @@
 // Saves their quiz answers and their email-marketing choice next to their account, then sends them to GoHighLevel.
 import { admin, userFromRequest } from '../_shared/pro.ts'
 import { syncContact } from '../_shared/contacts.ts'
+import { isTestEmail, isTestRequest } from '../_shared/testDevice.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -24,6 +25,8 @@ Deno.serve(async (req) => {
   if (token && req.headers.get('x-backfill') === token) return json(await backfill())
   const user = await userFromRequest(req)
   if (!user) return json({ error: 'Please sign in again.' }, 401)
+  // Google Play's test robots sign up too. Nothing about them is saved or sent to GoHighLevel.
+  if (isTestRequest(req) || isTestEmail(user.email)) return json({ ok: true })
 
   const body = (await req.json().catch(() => ({}))) as {
     answers?: Record<string, unknown>

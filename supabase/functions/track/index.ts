@@ -2,6 +2,7 @@
 // No IP address, browser fingerprint or body stats are stored: just a random install id, the event and a few details.
 // Signed-in requests are tied to the account, which is how a visit links up with the trial and payment later.
 import { admin, userFromRequest } from '../_shared/pro.ts'
+import { isTestRequest } from '../_shared/testDevice.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -47,6 +48,8 @@ interface Body {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return new Response('Use POST', { status: 405, headers: CORS })
+  // Google Play's test robots: answer as usual, keep nothing.
+  if (isTestRequest(req)) return new Response(null, { status: 204, headers: CORS })
   // sendBeacon posts text/plain, so read the body as text either way.
   const body = (await req.text().then((t) => JSON.parse(t)).catch(() => null)) as Body | null
   if (!body || typeof body.anon !== 'string' || !ID.test(body.anon) || !Array.isArray(body.events)) return new Response('bad request', { status: 400, headers: CORS })
