@@ -51,7 +51,7 @@ Test purchase:
 - [x] [Dorian] First test purchase (build 36): went through RevenueCat, Supabase, the admin dashboard and GoHighLevel.
 - [x] [Dorian] Fresh account from Internal testing: onboarding → sign-up → yearly trial → Pro unlocks. Done on a new tester account (test trials last about 3 minutes). Needs a new Gmail that is a license tester and internal tester (your own account already bought once, so it isn't trial-eligible).
 - [ ] [Dorian] Cancel: survey shows; Pro lapses at period end.
-- [ ] [Dorian] Reinstall → Restore purchases.
+- [x] [Dorian] Reinstall → Restore purchases.
 - [ ] [Claude] Admin dashboard (Test purchases filter) and GoHighLevel status tags follow the trial and cancel.
 
 ## Phase 4: Production settings for sign-in and the backend
