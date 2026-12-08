@@ -71,8 +71,8 @@ Test in-app bug reports and feature requests (before the closed test, so testers
 - [ ] [Together] gramwell.app/admin → Feedback: each report has device info and its screenshot, the email arrived, status changes (In progress, Done) stick, and Reply works.
 
 ## Phase 5: Store listing and App content
-- [ ] [Claude] Short (80) and full (4,000) descriptions; no invented user counts or medical claims.
-- [ ] [Claude] Feature graphic 1024×500 and 4–8 phone screenshots with captions.
+- [x] [Claude] Short (80) and full (4,000) descriptions; no invented user counts or medical claims.
+- [x] [Claude] Feature graphic 1024×500 and 4–8 phone screenshots with captions. Text, images and paste steps: Claude Doc "Gramwell Play Store listing" (https://claude.ai/artifact/38sxamPDwYoApnMGeuaFVT); images in project files `gramwell-store-listing/`.
 - [ ] [Dorian] Upload icon (512×512), graphics, text; category Health & Fitness.
 - [ ] [Dorian] Privacy policy `https://gramwell.app/privacy.html`.
 - [ ] [Together] App access: reviewer login with a `comp` Pro row (hard paywall).
