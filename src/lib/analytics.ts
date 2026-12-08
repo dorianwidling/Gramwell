@@ -19,6 +19,8 @@ export type EventName =
   | 'purchase_success'
   | 'purchase_cancel'
   | 'purchase_error'
+  | 'paywall_no_plans'
+  | 'paywall_plans_error'
   | 'restore'
   | 'play_redirect'
   | 'manage_subscription'

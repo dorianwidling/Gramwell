@@ -24,6 +24,15 @@ Gramwell is subscription-only: $49.99 a year (with a 7-day free trial) or $7.99 
 
 The gate lives in `src/App.tsx`. The paywall's fallback prices and the welcome screen's social proof line are in `brand.config.json` (`displayPrices`, `socialProof`). AI features are also checked on the server (`supabase/functions/_shared/pro.ts`, coach 10 questions a day); the rest of the gate is in the app.
 
+## Website
+
+`gramwell.app` is the marketing site; the web app lives at **gramwell.app/app**.
+
+- Pages: `index.html` (home), `privacy.html`, `terms.html`, `delete-account.html`, styled by `src/site/site.css`; `src/site/home.ts` carries a short link's `?gw=` on to the quiz and Google Play. Also reachable without `.html` (`/privacy`, `/terms`, `/delete-account`), but Play Console should keep the `.html` addresses.
+- The app's page is `app.html`. `npm run android:sync` copies it over `dist/index.html` (`scripts/native-entry.mjs`), so the Android app never shows the website.
+- Text comes from `brand.config.json`: prices, trial length, support email, `company` and `companyLocation` (shown in the policies), and `playLive`. Until `playLive` is `true` the site says "Coming soon to Google Play" and its main button opens the quiz; set it to `true` the day the listing is public.
+- Old app addresses still work: sign-in returns, invite links, `#today` style links and the installed web app on `gramwell.app/` are sent on to `/app`.
+
 ## Analytics dashboard and short links
 
 Private to the people in the `ADMIN_EMAILS` secret, at **gramwell.app/admin** (`?demo` shows made-up numbers). Setup is in LAUNCH.md section 6.

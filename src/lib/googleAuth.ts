@@ -26,7 +26,7 @@ export async function signInWithGoogle(): Promise<boolean> {
   if (!sb) throw new Error('Sign-in is not set up in this build.')
 
   if (!isNativeApp()) {
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/app` } })
     if (error) throw error
     return new Promise(() => {}) // the page is leaving for Google
   }

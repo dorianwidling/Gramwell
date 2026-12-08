@@ -9,8 +9,17 @@ import { recordBillingEvent, type RCEvent } from '../_shared/billing.ts'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 Deno.serve(async (req) => {
-  const expected = Deno.env.get('REVENUECAT_WEBHOOK_AUTH')
-  if (!expected || req.headers.get('Authorization') !== expected) return new Response('unauthorized', { status: 401 })
+  // Forgiving match: ignore stray spaces/newlines and an optional "Bearer " prefix on either side,
+  // since both values are pasted by hand (GitHub secret and RevenueCat's "Authorization header value").
+  const clean = (v: string | null | undefined) => (v ?? '').trim().replace(/^bearer\s+/i, '').trim()
+  const expected = clean(Deno.env.get('REVENUECAT_WEBHOOK_AUTH'))
+  const got = clean(req.headers.get('Authorization'))
+  if (!expected || got !== expected) {
+    // Say which side is wrong (never the values) so a failing RevenueCat test event is easy to diagnose.
+    const why = !expected ? 'secret REVENUECAT_WEBHOOK_AUTH is not set on Supabase' : !got ? 'no Authorization header was sent' : 'Authorization header does not match REVENUECAT_WEBHOOK_AUTH'
+    console.warn(`revenuecat-webhook 401: ${why} (sent ${got.length} chars, expected ${expected.length})`)
+    return new Response(`unauthorized: ${why}`, { status: 401 })
+  }
 
   const { event } = (await req.json()) as {
     event?: RCEvent & {
