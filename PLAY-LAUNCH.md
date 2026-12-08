@@ -11,7 +11,7 @@ Slowest parts: Play account verification, RevenueCat's Google credentials (up to
 - [x] [Dorian] Play Console → Settings → Payments profile: legal name/business, address, bank account (confirm the test deposit). Done: bank verified with the test deposit.
 - [ ] [Dorian] Enrol in the 15% service fee tier (in progress).
 - [x] [Dorian] Payments profile → Tax info: W-8BEN (individual) or W-8BEN-E (company); GST/HST number if registered.
-- [ ] [Dorian] Developer account contact details: support@gramwell.app and `https://gramwell.app`.
+- [x] [Dorian] Developer account contact details: support@gramwell.app and `https://gramwell.app`.
 - [x] [Dorian] Pick the public support email: support@gramwell.app (forwards to Dorian).
 - [x] [Claude] Set `supportEmail` in `brand.config.json` to support@gramwell.app.
 
@@ -22,7 +22,7 @@ Slowest parts: Play account verification, RevenueCat's Google credentials (up to
 - [x] [Claude] Run Android build on main; confirm `play-store-bundle` (.aab).
 - [x] [Dorian] Internal testing → Create release: accept Play App Signing, upload the .aab, add yourself, roll out. Done: builds 33 and 36.
 - [x] [Together] Google Cloud → Credentials: Android OAuth clients for the Play App Signing SHA-1 (App integrity page) and the upload key SHA-1 (build run summary).
-- [ ] [Dorian] Install from Internal testing; Continue with Google works (`[28444]` = missing SHA-1).
+- [x] [Dorian] Install from Internal testing; Continue with Google works (`[28444]` = missing SHA-1).
 
 ## Phase 3: Subscriptions, RevenueCat and the webhook
 Subscriptions (Monetize with Play → Products → Subscriptions):
