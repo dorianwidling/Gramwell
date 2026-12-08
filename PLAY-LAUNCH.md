@@ -8,64 +8,66 @@ Slowest parts: Play account verification, RevenueCat's Google credentials (up to
 
 ## Phase 1: Accounts and getting paid
 - [x] [Dorian] Finish Play developer account verification. Done: verified as an **organization** account, so the 12-tester closed test (Phase 6) isn't required.
-- [ ] [Dorian] Play Console → Settings → Payments profile: legal name/business, address, bank account (confirm the test deposit).
-- [ ] [Dorian] Payments profile → Tax info: W-8BEN (individual) or W-8BEN-E (company); GST/HST number if registered.
-- [ ] [Dorian] Developer account contact details: support@gramwell.app and `https://gramwell.app`.
+- [x] [Dorian] Play Console → Settings → Payments profile: legal name/business, address, bank account (confirm the test deposit). Done: bank verified with the test deposit.
+- [ ] [Dorian] Enrol in the 15% service fee tier (in progress).
+- [x] [Dorian] Payments profile → Tax info: W-8BEN (individual) or W-8BEN-E (company); GST/HST number if registered.
+- [x] [Dorian] Developer account contact details: support@gramwell.app and `https://gramwell.app`.
 - [x] [Dorian] Pick the public support email: support@gramwell.app (forwards to Dorian).
 - [x] [Claude] Set `supportEmail` in `brand.config.json` to support@gramwell.app.
 
 ## Phase 2: Create the app, sign it, upload the first build
-- [ ] [Dorian] Play Console → Create app: Gramwell, **Free** (subscriptions are in-app), package `app.gramwell` (permanent).
-- [ ] [Dorian] Make the upload key (ANDROID.md step 3). Store `upload.jks` and passwords in two safe places.
-- [ ] [Dorian] GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- [ ] [Claude] Run Android build on main; confirm `play-store-bundle` (.aab).
-- [ ] [Dorian] Internal testing → Create release: accept Play App Signing, upload the .aab, add yourself, roll out.
-- [ ] [Together] Google Cloud → Credentials: Android OAuth clients for the Play App Signing SHA-1 (App integrity page) and the upload key SHA-1 (build run summary).
-- [ ] [Dorian] Install from Internal testing; Continue with Google works (`[28444]` = missing SHA-1).
+- [x] [Dorian] Play Console → Create app: Gramwell, **Free** (subscriptions are in-app), package `app.gramwell` (permanent).
+- [x] [Dorian] Make the upload key (ANDROID.md step 3). Store `upload.jks` and passwords in two safe places.
+- [x] [Dorian] GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- [x] [Claude] Run Android build on main; confirm `play-store-bundle` (.aab).
+- [x] [Dorian] Internal testing → Create release: accept Play App Signing, upload the .aab, add yourself, roll out. Done: builds 33 and 36.
+- [x] [Together] Google Cloud → Credentials: Android OAuth clients for the Play App Signing SHA-1 (App integrity page) and the upload key SHA-1 (build run summary).
+- [x] [Dorian] Install from Internal testing; Continue with Google works (`[28444]` = missing SHA-1).
 
 ## Phase 3: Subscriptions, RevenueCat and the webhook
 Subscriptions (Monetize with Play → Products → Subscriptions):
-- [ ] [Together] `pro_monthly`: monthly auto-renewing base plan, $7.99 USD; check the converted CAD price.
-- [ ] [Together] `pro_annual`: yearly base plan $49.99 USD + 7-day free trial offer for new customers.
-- [ ] [Dorian] Activate both base plans and the offer.
-- [ ] [Dorian] Grace period (7 days) and account hold on.
+- [x] [Together] `pro_monthly`: monthly auto-renewing base plan, $7.99 USD; check the converted CAD price.
+- [x] [Together] `pro_annual`: yearly base plan $49.99 USD + 7-day free trial offer for new customers (offer `trial7`).
+- [x] [Dorian] Activate both base plans and the offer.
+- [x] [Dorian] Grace period (7 days) and account hold on.
 - [ ] [Claude] If prices change, update `displayPrices` in `brand.config.json` (web paywall; Android shows Play's local price).
 
 Service account ([RevenueCat checklist](https://www.revenuecat.com/docs/google-play-checklists)):
-- [ ] [Together] Google Cloud: enable Google Play Android Developer API, Google Play Developer Reporting API, Pub/Sub API.
-- [ ] [Together] Service account with Pub/Sub Editor + Monitoring Viewer; download a JSON key.
-- [ ] [Dorian] Play Console → Users and permissions: invite it with app info/bulk reports, financial data, manage orders and subscriptions, manage store presence.
+- [x] [Together] Google Cloud: enable Google Play Android Developer API, Google Play Developer Reporting API, Pub/Sub API.
+- [x] [Together] Service account with Pub/Sub Editor + Monitoring Viewer; download a JSON key.
+- [x] [Dorian] Play Console → Users and permissions: invite it with app info/bulk reports, financial data, manage orders and subscriptions, manage store presence.
 
 RevenueCat:
-- [ ] [Dorian] Project + Google Play app `app.gramwell`; upload the JSON key.
-- [ ] [Together] Entitlement `pro`; both products attached; default offering with Monthly and Annual packages.
-- [ ] [Dorian] GitHub variable `REVENUECAT_ANDROID_KEY`; secrets `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`.
-- [ ] [Dorian] Webhook URL `https://<project ref>.supabase.co/functions/v1/revenuecat-webhook`, same Authorization value.
+- [x] [Dorian] Project + Google Play app `app.gramwell`; upload the JSON key.
+- [x] [Together] Entitlement `pro`; both products attached; default offering with Monthly and Annual packages.
+- [x] [Dorian] GitHub variable `REVENUECAT_ANDROID_KEY`; secrets `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`.
+- [x] [Dorian] Webhook URL `https://<project ref>.supabase.co/functions/v1/revenuecat-webhook`, same Authorization value.
 - [ ] [Claude] Deploy Supabase + Preflight check.
-- [ ] [Dorian] Send test event → 200.
+- [x] [Dorian] Send test event → 200.
 - [ ] [Together] After 36 hours: real-time developer notifications (RevenueCat Connect to Google → topic ID into Play Console → Monetization setup → Send test notification).
 
 Test purchase:
-- [ ] [Dorian] License testing: add your accounts.
-- [ ] [Dorian] Fresh account from Internal testing: onboarding → sign-up → yearly trial → Pro unlocks.
+- [x] [Dorian] License testing: add your accounts.
+- [x] [Dorian] First test purchase (build 36): went through RevenueCat, Supabase, the admin dashboard and GoHighLevel.
+- [x] [Dorian] Fresh account from Internal testing: onboarding → sign-up → yearly trial → Pro unlocks. Done on a new tester account (test trials last about 3 minutes). Needs a new Gmail that is a license tester and internal tester (your own account already bought once, so it isn't trial-eligible).
 - [ ] [Dorian] Cancel: survey shows; Pro lapses at period end.
-- [ ] [Dorian] Reinstall → Restore purchases.
+- [x] [Dorian] Reinstall → Restore purchases.
 - [ ] [Claude] Admin dashboard (Test purchases filter) and GoHighLevel status tags follow the trial and cancel.
 
 ## Phase 4: Production settings for sign-in and the backend
-- [ ] [Dorian] Google Auth Platform → Branding: name, logo, support email, home/privacy/terms links, authorized domain `gramwell.app`.
-- [ ] [Dorian] Audience → **Publish app** (web Google sign-in only works for test users until then).
-- [ ] [Dorian] Verification Center → brand verification.
-- [ ] [Dorian] Supabase → Email provider: **Confirm email** off (or custom SMTP if kept on).
+- [x] [Dorian] Google Auth Platform → Branding: name, support email, home/privacy/terms links, authorized domain `gramwell.app`. Logo left off on purpose.
+- [x] [Dorian] Audience → **Publish app** (web Google sign-in only works for test users until then).
+- [x] [Dorian] Verification Center → brand verification. Not needed: with no logo, publishing needs no verification.
+- [x] [Dorian] Supabase → Email provider: **Confirm email** off (or custom SMTP if kept on).
 - [ ] [Dorian] Supabase → URL Configuration: Site URL `https://gramwell.app`; Redirect URLs `https://gramwell.app/**` and `https://www.gramwell.app/**` if www is used.
 - [ ] [Claude] Check whether www.gramwell.app is set up/redirects.
-- [ ] [Dorian] Supabase paid plan + backups.
+- [x] [Dorian] Supabase paid plan + backups. Done: org on Pro (daily backups included), Gramwell compute upgraded.
 - [ ] [Dorian] Anthropic monthly limit + alerts.
-- [ ] [Dorian] `ADMIN_EMAILS`, `GHL_API_TOKEN`, `GHL_LOCATION_ID` set.
+- [x] [Dorian] `ADMIN_EMAILS`, `GHL_API_TOKEN`, `GHL_LOCATION_ID` set.
 - [ ] [Claude] Preflight check all green.
 
 Test in-app bug reports and feature requests (before the closed test, so testers can use it):
-- [ ] [Dorian] Merge PR 15 (in-app bug reports and feature requests).
+- [x] [Dorian] Merge PR 15 (in-app bug reports and feature requests).
 - [ ] [Dorian] Amazon SES email per LAUNCH.md section 8: `gramwell-reports` IAM user, secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`, variables `AWS_SES_REGION` and `SES_FROM_EMAIL`, then Deploy Supabase. Preflight shows "Amazon SES keys are deployed".
 - [ ] [Dorian] Send a real bug report and a real feature request, each with a screenshot, from all three entry points: Settings → Help & feedback, Report a problem on the paywall, Trouble signing in? Tell us on the sign-in screen. At least one while signed out or without a subscription.
 - [ ] [Together] gramwell.app/admin → Feedback: each report has device info and its screenshot, the email arrived, status changes (In progress, Done) stick, and Reply works.
@@ -75,7 +77,11 @@ Test in-app bug reports and feature requests (before the closed test, so testers
 - [x] [Claude] Feature graphic 1024×500 and 4–8 phone screenshots with captions. Text, images and paste steps: Claude Doc "Gramwell Play Store listing" (https://claude.ai/artifact/38sxamPDwYoApnMGeuaFVT); images in project files `gramwell-store-listing/`.
 - [ ] [Dorian] Upload icon (512×512), graphics, text; category Health & Fitness.
 - [ ] [Dorian] Privacy policy `https://gramwell.app/privacy.html`.
-- [ ] [Together] App access: reviewer login with a `comp` Pro row (hard paywall).
+- [x] [Together] App access: reviewer login with a `comp` Pro row (hard paywall). Account created, comp Pro verified, App access text written.
+  - Account `play-review@gramwell.app` (email/password, auto-confirmed in Supabase; password is only in Play Console and the project thread, never in this repo).
+  - Free Pro: one row in `public.subscriptions` with `source = 'comp'` and `expires_at = null`. Store events never shorten a `comp` row. Keep it after launch: Google re-reviews every update.
+  - Reviewer path: first screen → "I already have an account" → sign in → Today screen (no questions, no paywall).
+- [ ] [Dorian] Paste the reviewer login into Play Console → app Dashboard → "Sign in details" (formerly App access) → Yes → Add details → the email, password and a note to sign in with email, not Google.
 - [ ] [Dorian] Ads: No. Content rating questionnaire. Target audience 18+. Health apps declaration (not a medical device). Account deletion `https://gramwell.app/delete-account.html`. Financial/government/news: No.
 
 Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, Supabase, RevenueCat, GoHighLevel are service providers, not "sharing"):
