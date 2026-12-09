@@ -1,6 +1,9 @@
 // Plant protein helpers: the protein score, the complete-protein (amino acid) check, and the gap closer.
 import type { Diet, Food, LogEntry, Macros, Recipe } from './types'
 import { BUILTIN_FOODS } from './builtinFoods'
+import { canSuggest, eatsEggsAndDairy } from './plantRules'
+
+export { isAnimalFlesh, isPlantBased, canSuggest, eatsEggsAndDairy } from './plantRules'
 
 /* ---------- Protein per 100 kcal ---------- */
 
@@ -160,27 +163,19 @@ export const LIMITING_TIP: Record<'lys' | 'saa', string> = {
 
 /* ---------- Diet filters ---------- */
 
-const NOT_VEGAN_NAMES = new Set([
-  'Egg, whole, raw', 'Egg white, raw', 'Egg yolk, raw', 'Greek yogurt, plain, nonfat', 'Greek yogurt, plain, 2%', 'Greek yogurt, plain, whole',
-  'Skyr, plain', 'Cottage cheese, 2%', 'Milk, whole', 'Milk, 2%', 'Milk, skim', 'Heavy cream', 'Sour cream', 'Butter', 'Cheddar cheese',
-  'Mozzarella, part skim', 'Parmesan, grated', 'Feta', 'Cream cheese', 'Whey protein powder', 'Honey', 'Mayonnaise',
-])
-const NOT_VEGAN = /\b(eggs?|greek yog(h)?urt|skyr|cottage cheese|cheddar|mozzarella|parmesan|feta|whey|casein|honey|dairy|ghee)\b/i
-const PLANT_PREFIX = /^(vegan|plant|soy|pea|almond|oat|coconut|cashew)\b/i
-
 const GLUTEN = /seitan|gluten|wheat|bread|pasta, |bagel|pita|tortilla, flour|flour|bulgur|couscous|granola|beer/i
 const NUTS = /almond|walnut|cashew|peanut|pecan|hazelnut|pistachio/i
 const SOY_RE = /tofu|tempeh|soy|edamame|tvp|miso/i
 
-export function isVegan(name: string) {
-  if (NOT_VEGAN_NAMES.has(name)) return false
-  return PLANT_PREFIX.test(name) || !NOT_VEGAN.test(name)
-}
-
-/** Whether a food fits the person's food preferences (Settings). */
-export function fitsDiet(name: string, diet?: Diet): boolean {
+/**
+ * Whether Gramwell may suggest this food to the person, given their food preferences (Settings).
+ * Meat, poultry, fish and seafood are never suggested. Eggs, dairy and honey only when they chose Vegetarian.
+ */
+export function fitsDiet(name: string, diet?: Diet, plantBased?: boolean): boolean {
   const tags = diet?.tags ?? []
-  if (tags.includes('Vegan') && !isVegan(name)) return false
+  // plantBased: known from the ingredients (built-in recipes), which beats guessing from a name like "Seitan steaks".
+  if (plantBased === false && !eatsEggsAndDairy(tags)) return false
+  if (plantBased !== true && !canSuggest(name, tags)) return false
   if (tags.includes('Gluten-free') && GLUTEN.test(name)) return false
   if (tags.includes('Nut allergy') && NUTS.test(name)) return false
   if (tags.includes('Soy-free') && SOY_RE.test(name)) return false
@@ -227,7 +222,7 @@ export function closeTheGap(opts: {
   gap: number
   kcalLeft: number
   foods: Food[]
-  library: { id: string; name: string; servingGrams: number; per100: Macros }[]
+  library: { id: string; name: string; servingGrams: number; per100: Macros; plantBased?: boolean }[]
   diet?: Diet
 }): GapOption[] {
   const { gap, kcalLeft, foods, library, diet } = opts
@@ -259,7 +254,7 @@ export function closeTheGap(opts: {
     })
   }
   for (const r of library) {
-    if (!fitsDiet(r.name, diet)) continue
+    if (!fitsDiet(r.name, diet, r.plantBased)) continue
     const protein = (r.per100.protein * r.servingGrams) / 100
     const kcal = (r.per100.kcal * r.servingGrams) / 100
     if (protein < 10) continue
@@ -290,4 +285,24 @@ export function closeTheGap(opts: {
     if (out.length === 5) break
   }
   return out
+}
+
+/* ---------- What the AI is told ---------- */
+
+/**
+ * The diet line sent to the AI ideas and coach. Always spelled out, so the AI never falls back to meat or fish
+ * when someone skipped the question ("Mostly plants" and no answer both mean plant-based only).
+ */
+export function dietForAI(diet?: Diet): string {
+  const tags = diet?.tags ?? []
+  const base = eatsEggsAndDairy(tags)
+    ? 'Vegetarian: no meat, poultry, fish or seafood; eggs and dairy are fine'
+    : 'Plant-based (vegan): no meat, poultry, fish, seafood, eggs, dairy or honey'
+  const rest = tags.filter((t) => t !== 'Vegan' && t !== 'Vegetarian')
+  return [base, ...rest, diet?.note?.trim()].filter(Boolean).join('; ')
+}
+
+/** Recent foods worth mentioning to the AI: only ones Gramwell would suggest, so it isn't steered toward anything else. */
+export function suggestableNames(names: string[], diet?: Diet): string[] {
+  return names.filter((n) => fitsDiet(n, diet))
 }

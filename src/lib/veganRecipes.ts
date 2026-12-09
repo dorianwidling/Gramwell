@@ -2,6 +2,7 @@
 // so the numbers come straight from the food database. Serving = whole batch ÷ servings.
 import { BUILTIN_FOODS } from './builtinFoods'
 import { aminoOfIngredients, type Amino } from './plant'
+import { isPlantBased } from './plantRules'
 import { recipePer100, rawWeight } from './nutrition'
 import type { Macros, RecipeIngredient } from './types'
 
@@ -198,6 +199,8 @@ export interface LibraryRecipe {
   servingGrams: number
   perServing: Macros
   amino: Amino | null
+  /** every ingredient is plant-based (checked from the ingredients, not the name, so "Seitan steaks" counts) */
+  plantBased: boolean
 }
 
 const byName = new Map(BUILTIN_FOODS.map((f) => [f.name, f]))
@@ -215,7 +218,7 @@ export const LIBRARY: LibraryRecipe[] = RAW.map((r) => {
   const f = servingGrams / 100
   const perServing = Object.fromEntries(Object.entries(per100).map(([k, v]) => [k, (v as number) * f])) as unknown as Macros
   const id = 'lib-' + r.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  return { id, name: r.name, kind: r.kind, minutes: r.minutes, servings: r.servings, emoji: r.emoji, free: !!r.free, ingredients, steps: r.steps, per100, totalGrams, servingGrams, perServing, amino: aminoOfIngredients(ingredients) }
+  return { id, name: r.name, kind: r.kind, minutes: r.minutes, servings: r.servings, emoji: r.emoji, free: !!r.free, ingredients, steps: r.steps, per100, totalGrams, servingGrams, perServing, amino: aminoOfIngredients(ingredients), plantBased: ingredients.every((i) => isPlantBased(i.name)) }
 })
 
 /** Ingredient names that aren't in the food database (checked by `npm run check:recipes`). */

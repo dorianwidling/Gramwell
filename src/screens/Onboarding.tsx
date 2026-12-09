@@ -382,7 +382,7 @@ function PlanReveal({ a, onNext }: { a: Answers; onNext: () => void }) {
   const gap = Math.max(20, Math.round(g.protein * 0.25 / 5) * 5)
   const ideas = useMemo(
     () =>
-      closeTheGap({ gap, kcalLeft: Math.round(g.kcal * 0.2), foods: [], library: LIBRARY.map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100 })), diet }).slice(0, 3),
+      closeTheGap({ gap, kcalLeft: Math.round(g.kcal * 0.2), foods: [], library: LIBRARY.map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100, plantBased: r.plantBased })), diet }).slice(0, 3),
     [gap, g.kcal, diet],
   )
   const goalWord = GOALS.find((x) => x.id === a.goal)?.title.toLowerCase() ?? 'feel your best'

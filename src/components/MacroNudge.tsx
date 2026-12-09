@@ -6,6 +6,7 @@ import { ensureAI } from '../lib/pro'
 import { save, uid } from '../lib/db'
 import { useDiet, useFoods } from '../lib/hooks'
 import { currentMeal, fmtG, forGrams, round } from '../lib/nutrition'
+import { dietForAI, fitsDiet, suggestableNames } from '../lib/plant'
 import { MEAL_LABEL, type Goals, type Macros } from '../lib/types'
 
 /** Smallest gaps worth bothering you about. */
@@ -63,17 +64,19 @@ function IdeasSheet({ total, goals, date, onClose }: { total: Macros; goals: Goa
     fat: Math.round(goals.fat - total.fat),
     ...(goals.fiber ? { fiber: Math.round(goals.fiber - (total.fiber ?? 0)) } : {}),
   }
-  const dietText = [...diet.tags, diet.note?.trim()].filter(Boolean).join(', ')
+  const dietText = dietForAI(diet)
   const key = `${date}:${JSON.stringify(left)}:${dietText}`
 
   useEffect(() => {
     const hit = cache.get(key)
     if (hit) return setRes(hit)
-    const recent = foods
-      .filter((f) => f.lastUsedAt || f.favorite)
-      .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
-      .slice(0, 30)
-      .map((f) => f.name)
+    const recent = suggestableNames(
+      foods
+        .filter((f) => f.lastUsedAt || f.favorite)
+        .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
+        .map((f) => f.name),
+      diet,
+    ).slice(0, 30)
     const now = new Date()
     getIdeas({
       local_time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -81,11 +84,13 @@ function IdeasSheet({ total, goals, date, onClose }: { total: Macros; goals: Goa
       eaten_today: { kcal: round(total.kcal), protein: round(total.protein), carbs: round(total.carbs), fat: round(total.fat), fiber: round(total.fiber ?? 0), sugar: round(total.sugar ?? 0) },
       targets: goals,
       recent_foods: recent,
-      diet_and_preferences: dietText || 'none given',
+      diet_and_preferences: dietText,
     }).then(
       (r) => {
-        cache.set(key, r)
-        setRes(r)
+        // Belt and braces: never show an idea Gramwell wouldn't suggest, whatever the AI returned.
+        const safe = { ...r, ideas: r.ideas.filter((i) => fitsDiet(i.name, diet)) }
+        cache.set(key, safe)
+        setRes(safe)
       },
       (e) => setError((e as Error).message),
     )
