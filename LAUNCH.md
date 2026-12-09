@@ -72,6 +72,8 @@ Cancellation survey: Google Play does the cancelling, so Gramwell asks why when 
 
 Privacy (PIPEDA): everything is first-party (no Google Analytics, Meta pixel or ad ids), click IPs are never stored, and food logs and body stats are never in the analytics. Account deletion removes the person's profile and unlinks their events.
 
+Stats API for your own tools (e.g. a Mac app that matches Reels to results): see [STATS-API.md](STATS-API.md). Off until you add a `STATS_API_KEYS` secret.
+
 ## 7. Launch day
 - [ ] Run Preflight check one last time: no ❌.
 - [ ] Promote the tested build to Production.

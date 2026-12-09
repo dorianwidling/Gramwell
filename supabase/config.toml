@@ -420,3 +420,6 @@ verify_jwt = false
 
 [functions.oura]
 verify_jwt = false
+
+[functions.stats]
+verify_jwt = false
