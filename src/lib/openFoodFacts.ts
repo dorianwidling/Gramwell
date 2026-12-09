@@ -1,4 +1,8 @@
 import type { Food, Macros, Portion } from './types'
+import { isAnimalFlesh } from './plantRules'
+
+/** Gramwell's food search is plant-only: products named as meat, poultry, fish or seafood are left out. */
+const plantOnly = (foods: Food[]) => foods.filter((f) => !isAnimalFlesh(f.name))
 
 const FIELDS = 'code,product_name,product_name_en,generic_name,brands,nutriments,serving_size,serving_quantity,quantity'
 
@@ -72,7 +76,7 @@ export async function searchProducts(query: string, signal?: AbortSignal): Promi
     if (res.ok) {
       const data = await res.json()
       const hits: OffProduct[] = data.hits ?? []
-      const foods = hits.map(offToFood).filter(Boolean) as Food[]
+      const foods = plantOnly(hits.map(offToFood).filter(Boolean) as Food[])
       if (foods.length) return foods
     }
   } catch (e) {
@@ -84,5 +88,5 @@ export async function searchProducts(query: string, signal?: AbortSignal): Promi
   )
   if (!res.ok) throw new Error(`Open Food Facts returned ${res.status}`)
   const data = await res.json()
-  return ((data.products ?? []) as OffProduct[]).map(offToFood).filter(Boolean) as Food[]
+  return plantOnly(((data.products ?? []) as OffProduct[]).map(offToFood).filter(Boolean) as Food[])
 }

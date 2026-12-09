@@ -83,7 +83,7 @@ function GapSheet({ gap, kcalLeft, date, onClose }: { gap: number; kcalLeft: num
   const diet = useDiet()
   const meal = currentMeal()
   const options = useMemo(
-    () => closeTheGap({ gap, kcalLeft, foods, library: LIBRARY.map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100 })), diet }),
+    () => closeTheGap({ gap, kcalLeft, foods, library: LIBRARY.map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100, plantBased: r.plantBased })), diet }),
     [gap, kcalLeft, foods, diet],
   )
 

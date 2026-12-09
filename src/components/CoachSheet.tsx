@@ -4,6 +4,7 @@ import { Sheet } from './ui'
 import { useDiet, useFoods } from '../lib/hooks'
 import { getKV, setKV } from '../lib/db'
 import { askCoach, type CoachTurn } from '../lib/ai'
+import { dietForAI, suggestableNames } from '../lib/plant'
 import { ProRequiredError } from '../lib/labelScan'
 import type { Goals, LogEntry, Macros } from '../lib/types'
 
@@ -33,12 +34,14 @@ export function CoachSheet({ logs, total, goals, onClose }: { logs: LogEntry[]; 
       eaten_today: { kcal: r(total.kcal), protein: r(total.protein), carbs: r(total.carbs), fat: r(total.fat), fiber: r(total.fiber ?? 0), sugar: r(total.sugar ?? 0) },
       left_today: { kcal: r(goals.kcal - total.kcal), protein: r(goals.protein - total.protein) },
       logged_today: logs.slice(0, 40).map((l) => `${l.name} ${r(l.grams)} g`),
-      diet_and_preferences: [...diet.tags, diet.note?.trim()].filter(Boolean).join(', ') || 'vegetarian or vegan, nothing more given',
-      recent_foods: foods
-        .filter((f) => f.lastUsedAt || f.favorite)
-        .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
-        .slice(0, 25)
-        .map((f) => f.name),
+      diet_and_preferences: dietForAI(diet),
+      recent_foods: suggestableNames(
+        foods
+          .filter((f) => f.lastUsedAt || f.favorite)
+          .sort((a, b) => (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0))
+          .map((f) => f.name),
+        diet,
+      ).slice(0, 25),
     }
   }
 

@@ -208,11 +208,7 @@ export const BUILTIN_FOODS: Food[] = TABLE.trim()
 /** Sugars and saturated fat per 100 g (USDA approximations): "sugar/satFat" */
 const EXTRA: Record<string, string> = {
   'Egg, whole, raw': '0.4/3.1', 'Egg white, raw': '0.7/0', 'Egg yolk, raw': '0.6/9.6',
-  'Chicken breast, raw, skinless': '0/0.6', 'Chicken breast, cooked, skinless': '0/1', 'Chicken thigh, raw, skinless': '0/1',
-  'Chicken thigh, cooked, skinless': '0/2.3', 'Ground beef 90% lean, raw': '0/4', 'Ground beef 85% lean, raw': '0/5.8',
-  'Ground beef 80% lean, raw': '0/7.6', 'Beef sirloin steak, raw': '0/3', 'Ground turkey 93% lean, raw': '0/2.2',
-  'Pork tenderloin, raw': '0/1.2', 'Bacon, raw': '1/13.7', 'Ham, sliced': '0/1.2', 'Salmon, Atlantic, raw': '0/3.1',
-  'Cod, raw': '0/0.1', 'Shrimp, raw': '0/0.1', 'Tuna, canned in water, drained': '0/0.2', 'Tofu, firm': '0.6/1.3',
+  'Tofu, firm': '0.6/1.3',
   'Tempeh': '0/2.5', 'Greek yogurt, plain, nonfat': '3.2/0.1', 'Greek yogurt, plain, 2%': '3.5/1.3',
   'Greek yogurt, plain, whole': '4/3.2', 'Skyr, plain': '3.6/0.1', 'Cottage cheese, 2%': '4.1/1.3',
   'Milk, whole': '5/1.9', 'Milk, 2%': '5/1.3', 'Milk, skim': '5/0.1', 'Almond milk, unsweetened': '0/0.1',
@@ -236,7 +232,7 @@ const EXTRA: Record<string, string> = {
   'Almonds': '4.4/3.8', 'Walnuts': '2.6/6.1', 'Cashews': '5.9/7.8', 'Peanuts': '4/6.3', 'Chia seeds': '0/3.3',
   'Flax seeds, ground': '1.6/3.7', 'Pumpkin seeds': '1.4/8.7', 'Dark chocolate 70-85%': '24/24.5', 'Cocoa powder, unsweetened': '1.8/8.1',
   'Olive oil': '0/13.8', 'Vegetable oil': '0/7.4', 'Coconut oil': '0/82.5', 'Mayonnaise': '0.6/11.7', 'Soy sauce': '0.4/0.1',
-  'Ketchup': '22.8/0', 'Mustard, yellow': '0.9/0.2', 'Salsa': '4/0', 'Chicken broth': '0.2/0.1', 'Coconut milk, canned': '3.3/18.9',
+  'Ketchup': '22.8/0', 'Mustard, yellow': '0.9/0.2', 'Salsa': '4/0', 'Coconut milk, canned': '3.3/18.9',
   'Salt': '0/0', 'Black pepper': '0.6/1.4', 'Ground cinnamon': '2.2/0.3', 'Ground cumin': '2.3/1.5', 'Paprika': '10.3/2.1',
   'Chili powder': '7.2/2.5', 'Dried oregano': '4.1/1.6', 'Baking powder': '0/0', 'Baking soda': '0/0', 'Vanilla extract': '12.7/0',
   'Chocolate chips, semisweet': '54.5/17.8', 'Raisins': '59/0.1', 'Dates, medjool': '66.5/0', 'Granola': '24/4',

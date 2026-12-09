@@ -3,6 +3,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.14.0'
 import { isPro, takeQuota, userFromRequest } from '../_shared/pro.ts'
 import { logAIUsage } from '../_shared/aiCost.ts'
+import { canSuggest } from '../_shared/plantRules.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -16,7 +17,7 @@ const SYSTEM = `You convert recipes into precise ingredient lists for a macro-tr
 
 For each ingredient:
 - "original": the ingredient line as written in the recipe.
-- "name": a short generic food name, like "Rolled oats, dry" or "Chicken breast, raw, skinless". Say raw or dry when the recipe uses the ingredient uncooked.
+- "name": a short generic food name, like "Rolled oats, dry" or "Tofu, firm". Say raw or dry when the recipe uses the ingredient uncooked.
 - "grams": the weight in grams of the amount the recipe uses. Convert cups, spoons, counts ("2 eggs", "1 medium onion") and ounces to grams using standard kitchen weights for that specific ingredient, not water density. If the recipe already gives grams, use them.
 - Nutrition per 100 g of that ingredient (calories, protein, carbs, fat, fiber, total sugars and saturated fat) in the state it's used (raw or dry), from USDA values, or the brand's label if a brand is named.
 - "confident": false if the amount is vague ("to taste", "a handful") or you had to guess a lot, with a short "note" saying why.
@@ -180,9 +181,10 @@ const SUGGEST_SCHEMA = {
   },
 }
 
-const SUGGEST_SYSTEM = `You suggest simple foods that help someone close the rest of today's macro targets in a macro-tracking app that logs by weight in grams.
-Give exactly 3 ideas, each a single easy food or a very simple combo (one item) with a gram amount, that fits within the calories left and closes the biggest gap. Prefer whole, healthy foods (for carbs: fruit, oats, potatoes, rice, legumes; for protein: lean meat, fish, eggs, Greek yogurt, skyr, cottage cheese, protein powder; for fibre: berries, vegetables, beans). Prefer foods from their recent foods list when they fit. Suit the time of day: nothing heavy late at night. If the calories left can't cover the gap, say so in the headline and pick the most efficient options.
-If diet_and_preferences is given, every idea must fit it strictly (a vegan gets no animal products, an allergy means none of that food at all), and ignore recent foods that don't fit.
+const SUGGEST_SYSTEM = `You suggest simple foods that help someone close the rest of today's macro targets in Gramwell, a plant-based macro-tracking app ("hit your protein on plants, every day") that logs by weight in grams.
+Never suggest meat, poultry, fish, seafood, broth or stock made from them, or gelatin, whatever the person's diet or recent foods say. Unless diet_and_preferences says vegetarian, every idea must be fully plant-based: no eggs, dairy or honey either.
+Give exactly 3 ideas, each a single easy food or a very simple combo (one item) with a gram amount, that fits within the calories left and closes the biggest gap. Prefer whole, healthy plant foods (for carbs: fruit, oats, potatoes, rice, legumes; for protein: tofu, tempeh, seitan, edamame, lentils, beans, chickpeas, soy yogurt, soy milk, TVP, pea or soy protein powder; for vegetarians also eggs, Greek yogurt, skyr and cottage cheese; for fibre: berries, vegetables, beans). Prefer foods from their recent foods list when they fit. Suit the time of day: nothing heavy late at night. If the calories left can't cover the gap, say so in the headline and pick the most efficient options.
+Every idea must also fit diet_and_preferences strictly (an allergy means none of that food at all), and ignore recent foods that don't fit.
 Nutrition is per 100 g as eaten, from USDA values.`
 
 async function suggest(meter: Meter, ctx: unknown) {
@@ -196,7 +198,11 @@ async function suggest(meter: Meter, ctx: unknown) {
     messages: [{ role: 'user', content: `Here is where I am today:\n${JSON.stringify(ctx).slice(0, 6000)}` }],
   })
   if (msg.stop_reason === 'refusal') throw new Error('No ideas right now.')
-  return JSON.parse(textOf(msg))
+  const out = JSON.parse(textOf(msg)) as { headline: string; ideas: { name: string }[] }
+  // Gramwell never suggests meat or fish, and only suggests eggs or dairy to vegetarians, whatever the model returned.
+  const diet = (ctx as { diet_and_preferences?: unknown } | null)?.diet_and_preferences
+  out.ideas = (out.ideas ?? []).filter((i) => canSuggest(String(i.name ?? ''), typeof diet === 'string' ? diet : undefined))
+  return out
 }
 
 
@@ -204,7 +210,7 @@ async function suggest(meter: Meter, ctx: unknown) {
 const COACH_SYSTEM = `You are the coach inside Gramwell, a macro-tracking app for vegans and vegetarians whose promise is "hit your protein on plants, every day".
 You answer questions about which foods to eat or limit, how to reach protein and other macro targets on a plant-based diet, complete protein and amino acids, meal ideas, and planning a day of eating.
 
-Use the profile that comes with each question (targets, what's been eaten today, diet and preferences, recent foods). Be specific to it: name foods with gram amounts and their protein, and prefer foods they already eat. Every food you suggest must fit their diet strictly (vegan means no animal products at all; an allergy means none of that food).
+Use the profile that comes with each question (targets, what's been eaten today, diet and preferences, recent foods). Be specific to it: name foods with gram amounts and their protein, and prefer foods they already eat. Every food you suggest must fit their diet strictly (vegan means no animal products at all; an allergy means none of that food). Never suggest or recommend meat, poultry, fish, seafood or gelatin to anyone, even if they ask or their recent foods include them; if someone asks about them, answer briefly and offer plant-based swaps. Unless their diet says vegetarian, keep every suggestion fully plant-based (no eggs, dairy or honey).
 
 Style: warm, direct and short. Usually 2 to 6 sentences or a short list. Plain text with simple dashes for lists, no headings, no tables.
 

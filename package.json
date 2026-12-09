@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "android:sync": "npm run build && node scripts/native-entry.mjs && cap sync android && node scripts/apply-brand.mjs",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
@@ -39,6 +40,7 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }
