@@ -12,7 +12,7 @@
   "company": "Broken Tower Knives",
   "companyLocation": "Glenwood Street, Quinte West, Ontario, Canada",
   "_comment_playLive": "Set to true once the app is live on Google Play: the website then shows 'Get it on Google Play' instead of 'Coming soon'.",
-  "playLive": false,
+  "playLive": true,
   "socialProof": "Built for vegans and vegetarians who want their protein sorted, without the guesswork.",
   "displayPrices": {
     "currency": "USD",

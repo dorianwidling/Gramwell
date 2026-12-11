@@ -114,16 +114,25 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 
 ## Phase 7: Production release
 - [ ] [Claude] Final Preflight check.
-- [ ] [Dorian] Countries: Canada and US to start.
-- [ ] [Dorian] Promote build to Production with release notes; staged or full rollout.
-- [ ] [Dorian] Send for review (Managed publishing optional).
+- [x] [Dorian] Countries: Canada and US to start.
+- [x] [Dorian] Promote build to Production with release notes; staged or full rollout.
+- [x] [Dorian] Send for review (Managed publishing optional). Sent December 8 (build 40); approved December 11, 2026.
 - [ ] [Dorian] Real purchase from a non-tester phone; refund in Order management if wanted.
 
-After Google approves (decided: add the UK, Ireland, Australia and New Zealand):
-- [ ] [Dorian] Play Console → Production → Countries/regions: add United Kingdom, Ireland, Australia, New Zealand.
-- [ ] [Together] Review Play's automatic local prices for `pro_monthly` and `pro_annual` in GBP, EUR, AUD and NZD; round any awkward ones.
-- [ ] [Together] Confirm the `trial7` offer is available in the new countries (offer → regions).
-- [ ] [Claude] Check the privacy policy covers UK GDPR and the Australian Privacy Act (it mentions the UK and EU today, but not Australia), and update it before the countries go live.
+After Google approves (decided: add the UK, Ireland, Australia and New Zealand). Approved December 11, 2026.
+- [ ] [Together] First, fix the two awkward yearly prices. Play already filled in prices for every country when the base plans were made, so only these change: Monetize with Play → Products → Subscriptions → Gramwell Pro Yearly → yearly → View base plan → Price and availability → hover the country's price → pencil → type the price → Save → **Save changes** (bottom right). Prices include VAT/GST.
+
+| Country | `pro_monthly` | `pro_annual` | Annual saving |
+| --- | --- | --- | --- |
+| United Kingdom | £7.49 (keep) | £45.99 (keep) | 49% |
+| Ireland | €8.99 (keep) | €54.99 (keep) | 49% |
+| Australia | A$12.99 (keep) | A$82.99 → **A$79.99** | 49% |
+| New Zealand | NZ$16.99 (keep) | NZ$104.99 → **NZ$99.99** | 51% |
+
+- [x] [Claude] Confirm the `trial7` offer is available in the new countries. Checked December 11, 2026: base plan and offer are both on 175 of 175 countries/regions.
+- [x] [Claude] Privacy policy and terms cover UK GDPR, Ireland (EU GDPR), the Australian Privacy Act and APPs, NZ Privacy Act 2020, the Australian Consumer Law and NZ consumer guarantees (PR for this step).
+- [ ] [Dorian] Merge the privacy policy PR first, then Play Console → Production → Countries/regions → Add countries/regions: United Kingdom, Ireland, Australia, New Zealand. Do this after the prices above so nobody sees the auto-converted ones. The change may go through a short review.
+- [ ] [Dorian] After the countries are live: test the listing from a UK or Australian Play account if you have one (or check the price shown on the web listing with a VPN).
 - [ ] [Dorian] Instagram bio `gramwell.app/go/bio`; `/go/play` points to the listing.
 
 ## Phase 8: First week after launch
