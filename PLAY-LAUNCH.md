@@ -114,16 +114,25 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 
 ## Phase 7: Production release
 - [ ] [Claude] Final Preflight check.
-- [ ] [Dorian] Countries: Canada and US to start.
-- [ ] [Dorian] Promote build to Production with release notes; staged or full rollout.
-- [ ] [Dorian] Send for review (Managed publishing optional).
+- [x] [Dorian] Countries: Canada and US to start.
+- [x] [Dorian] Promote build to Production with release notes; staged or full rollout.
+- [x] [Dorian] Send for review (Managed publishing optional). Sent December 8 (build 40); approved December 11, 2026.
 - [ ] [Dorian] Real purchase from a non-tester phone; refund in Order management if wanted.
 
-After Google approves (decided: add the UK, Ireland, Australia and New Zealand):
-- [ ] [Dorian] Play Console → Production → Countries/regions: add United Kingdom, Ireland, Australia, New Zealand.
-- [ ] [Together] Review Play's automatic local prices for `pro_monthly` and `pro_annual` in GBP, EUR, AUD and NZD; round any awkward ones.
-- [ ] [Together] Confirm the `trial7` offer is available in the new countries (offer → regions).
-- [ ] [Claude] Check the privacy policy covers UK GDPR and the Australian Privacy Act (it mentions the UK and EU today, but not Australia), and update it before the countries go live.
+After Google approves (decided: add the UK, Ireland, Australia and New Zealand). Approved December 11, 2026.
+- [ ] [Together] First, set local prices instead of Play's automatic conversion (Monetize with Play → Products → Subscriptions → each base plan → Edit prices). These include VAT/GST, as Play requires, and roughly match the US take-home:
+
+| Country | `pro_monthly` | `pro_annual` | Annual saving |
+| --- | --- | --- | --- |
+| United Kingdom | £6.99 | £44.99 | 46% |
+| Ireland | €8.99 | €54.99 | 49% |
+| Australia | A$12.99 | A$79.99 | 49% |
+| New Zealand | NZ$16.99 | NZ$99.99 | 51% |
+
+- [ ] [Together] Confirm the `trial7` offer is available in the new countries (offer → regions). New countries are added to offers automatically unless the offer was limited to some.
+- [x] [Claude] Privacy policy and terms cover UK GDPR, Ireland (EU GDPR), the Australian Privacy Act and APPs, NZ Privacy Act 2020, the Australian Consumer Law and NZ consumer guarantees (PR for this step).
+- [ ] [Dorian] Merge the privacy policy PR first, then Play Console → Production → Countries/regions → Add countries/regions: United Kingdom, Ireland, Australia, New Zealand. Do this after the prices above so nobody sees the auto-converted ones. The change may go through a short review.
+- [ ] [Dorian] After the countries are live: test the listing from a UK or Australian Play account if you have one (or check the price shown on the web listing with a VPN).
 - [ ] [Dorian] Instagram bio `gramwell.app/go/bio`; `/go/play` points to the listing.
 
 ## Phase 8: First week after launch
