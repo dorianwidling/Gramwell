@@ -120,16 +120,16 @@ Data safety (encrypted in transit, deletion available, nothing sold; Anthropic, 
 - [ ] [Dorian] Real purchase from a non-tester phone; refund in Order management if wanted.
 
 After Google approves (decided: add the UK, Ireland, Australia and New Zealand). Approved December 11, 2026.
-- [ ] [Together] First, set local prices instead of Play's automatic conversion (Monetize with Play → Products → Subscriptions → each base plan → Edit prices). These include VAT/GST, as Play requires, and roughly match the US take-home:
+- [ ] [Together] First, fix the two awkward yearly prices. Play already filled in prices for every country when the base plans were made, so only these change: Monetize with Play → Products → Subscriptions → Gramwell Pro Yearly → yearly → View base plan → Price and availability → hover the country's price → pencil → type the price → Save → **Save changes** (bottom right). Prices include VAT/GST.
 
 | Country | `pro_monthly` | `pro_annual` | Annual saving |
 | --- | --- | --- | --- |
-| United Kingdom | £6.99 | £44.99 | 46% |
-| Ireland | €8.99 | €54.99 | 49% |
-| Australia | A$12.99 | A$79.99 | 49% |
-| New Zealand | NZ$16.99 | NZ$99.99 | 51% |
+| United Kingdom | £7.49 (keep) | £45.99 (keep) | 49% |
+| Ireland | €8.99 (keep) | €54.99 (keep) | 49% |
+| Australia | A$12.99 (keep) | A$82.99 → **A$79.99** | 49% |
+| New Zealand | NZ$16.99 (keep) | NZ$104.99 → **NZ$99.99** | 51% |
 
-- [ ] [Together] Confirm the `trial7` offer is available in the new countries (offer → regions). New countries are added to offers automatically unless the offer was limited to some.
+- [x] [Claude] Confirm the `trial7` offer is available in the new countries. Checked December 11, 2026: base plan and offer are both on 175 of 175 countries/regions.
 - [x] [Claude] Privacy policy and terms cover UK GDPR, Ireland (EU GDPR), the Australian Privacy Act and APPs, NZ Privacy Act 2020, the Australian Consumer Law and NZ consumer guarantees (PR for this step).
 - [ ] [Dorian] Merge the privacy policy PR first, then Play Console → Production → Countries/regions → Add countries/regions: United Kingdom, Ireland, Australia, New Zealand. Do this after the prices above so nobody sees the auto-converted ones. The change may go through a short review.
 - [ ] [Dorian] After the countries are live: test the listing from a UK or Australian Play account if you have one (or check the price shown on the web listing with a VPN).
