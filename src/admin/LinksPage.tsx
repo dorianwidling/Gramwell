@@ -3,10 +3,13 @@ import QRCode from 'qrcode'
 import { Archive, ArchiveRestore, Check, Copy, Download, ExternalLink, Filter, Plus, QrCode, X } from 'lucide-react'
 import { api, SHORT_BASE, type Filters, type LinkDetail, type LinkRow, type Report } from './api'
 import { Bars, TimeChart, fmt, ratio } from './charts'
+import { InstaCopy } from './InstaCopy'
 import { APP_LABEL, CHANNEL_LABEL, COUNTRY, Card, DEVICE_LABEL, PageHead, when } from './parts'
 
 const PLAY = 'https://play.google.com/store/apps/details?id=app.gramwell'
+const SPLIT = 'https://gramwell.app/app?android=play'
 const DESTS = [
+  { id: 'split', label: 'Play on Android, quiz on other phones', url: SPLIT },
   { id: 'app', label: 'Gramwell quiz (web app)', url: 'https://gramwell.app/app' },
   { id: 'site', label: 'Gramwell website (home page)', url: 'https://gramwell.app/' },
   { id: 'play', label: 'Google Play listing', url: PLAY },
@@ -158,7 +161,7 @@ function NewLink({ taken, onDone }: { taken: Set<string>; onDone: (slug?: string
   const [label, setLabel] = useState('')
   const [slug, setSlug] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
-  const [dest, setDest] = useState<(typeof DESTS)[number]['id']>('app')
+  const [dest, setDest] = useState<(typeof DESTS)[number]['id']>('split')
   const [custom, setCustom] = useState('')
   const [channel, setChannel] = useState('ig-reel')
   const [campaign, setCampaign] = useState('')
@@ -215,7 +218,9 @@ function NewLink({ taken, onDone }: { taken: Set<string>; onDone: (slug?: string
           </select>
           {dest === 'custom' && <input className="a-input mt-s" placeholder="https://…" value={custom} onChange={(e) => setCustom(e.target.value)} />}
           <small className="faint">
-            {dest === 'play'
+            {dest === 'split'
+              ? 'Best for Instagram: Android phones open the Play listing straight away (installs credited through Google Play), iPhones and computers get the quiz in the browser.'
+              : dest === 'play'
               ? 'The link is passed through Google Play, so installs from it are credited too.'
               : dest === 'app'
                 ? 'Works on any phone: the quiz runs in the browser, then the paywall sends Android users to Google Play.'
@@ -297,7 +302,7 @@ function LinkDrawer({ slug, row, filters, onClose, onChanged, onDrill }: { slug:
             <div className="col gap-s grow">
               <CopyField value={url} />
               <div className="faint small ellipsis" title={link?.destination}>
-                Goes to {link?.destination}
+                Goes to {link?.destination === SPLIT ? 'Google Play on Android, the quiz everywhere else' : link?.destination}
               </div>
               <div className="row gap-s wrap">
                 <button className="a-btn sm" onClick={onDrill}>
@@ -318,6 +323,7 @@ function LinkDrawer({ slug, row, filters, onClose, onChanged, onDrill }: { slug:
             </div>
           </div>
           {edit && link && <EditLink link={link} onSaved={() => (setEdit(false), onChanged())} />}
+          {link && <InstaCopy key={slug} slug={slug} label={link.label ?? ''} url={url} destination={link.destination} />}
 
           {row && (
             <div className="a-stats compact mt">
@@ -408,7 +414,7 @@ function EditLink({ link, onSaved }: { link: NonNullable<LinkDetail['link']>; on
         <label>
           <span>Where it goes</span>
           <input className="a-input" value={f.destination} onChange={(e) => setF({ ...f, destination: e.target.value })} />
-          <small className="faint">Changing this also changes where the printed QR code goes.</small>
+          <small className="faint">Changing this also changes where the printed QR code goes. Use {SPLIT} to send Android phones to Google Play and everyone else to the quiz.</small>
         </label>
         <label>
           <span>Posted in</span>

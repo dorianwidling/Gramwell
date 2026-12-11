@@ -209,6 +209,9 @@ body { font-size: 14px; }
 .a-qr-logo { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; transform: translate(-50%, -50%); border-radius: 8px; background: #fff; padding: 3px; box-shadow: 0 0 0 4px #fff; }
 .a-copy { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 44px; padding: 0 14px; border-radius: 10px; background: var(--surface-2); font-weight: 650; font-size: 15px; }
 .a-copy:hover { background: var(--surface-3); }
+.a-ig-text { height: auto; padding: 10px 12px; font: inherit; font-size: 13.5px; line-height: 1.45; resize: vertical; white-space: pre-wrap; }
+.a-ig-foot { align-items: center; margin-top: 8px; }
+.a-ig-stickers { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ---------- Churn & people ---------- */
 .a-quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
