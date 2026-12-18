@@ -82,15 +82,21 @@ export function Sheet({
   wide?: boolean
   headerRight?: ReactNode
 }) {
+  // Lock once per sheet, not on every render: callers pass a new onClose each time,
+  // and re-locking briefly reads as "no sheet open" to anything waiting on that.
+  const closeRef = useRef(onClose)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    closeRef.current = onClose
+  }, [onClose])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', onKey)
     lockScroll(1)
     return () => {
       window.removeEventListener('keydown', onKey)
       lockScroll(-1)
     }
-  }, [onClose])
+  }, [])
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`sheet${tall ? ' tall' : ''}${wide ? ' wide' : ''}`} role="dialog" aria-modal="true">
