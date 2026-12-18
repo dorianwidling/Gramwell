@@ -286,7 +286,7 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
 /* ---------- Plant protein ---------- */
 .protein-track { height: 6px; border-radius: 999px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
-.protein-track > div { height: 100%; border-radius: inherit; background: var(--protein); transition: width 0.4s ease; }
+.protein-track > div { height: 100%; border-radius: inherit; background: var(--protein); }
 .amino-line { display: flex; align-items: flex-start; gap: 8px; text-align: left; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); }
 .amino-line svg { flex: none; margin-top: 2px; color: var(--accent); }
 .amino-line:disabled { opacity: 1; cursor: default; }

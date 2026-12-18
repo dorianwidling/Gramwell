@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Dna, Lock, MessageCircle, Plus, Target } from 'lucide-react'
 import { CoachSheet } from './CoachSheet'
-import { Sheet, useToast } from './ui'
+import { Sheet, useCountUp, useToast } from './ui'
 import { useDiet, useFoods, useRecipes } from '../lib/hooks'
 import { save, uid } from '../lib/db'
 import { currentMeal, fmtG } from '../lib/nutrition'
@@ -17,11 +17,13 @@ export function ProteinCard({ logs, total, goals, date, isToday }: { logs: LogEn
   const [open, setOpen] = useState(false)
   const [coach, setCoach] = useState(false)
   const gap = Math.round(goals.protein - total.protein)
+  const protein = useCountUp(total.protein)
+  const shownGap = Math.round(goals.protein - protein)
   const amino = useMemo(
     () => aminoDay(logs, (id) => recipes?.find((r) => r.id === id), (id) => libraryById(id)?.amino ?? null),
     [logs, recipes],
   )
-  const pct = Math.min(100, Math.round((total.protein / Math.max(1, goals.protein)) * 100))
+  const pct = Math.min(100, (protein / Math.max(1, goals.protein)) * 100)
 
   return (
     <section className="card mt-16 col gap-12 protein-card">
@@ -31,8 +33,8 @@ export function ProteinCard({ logs, total, goals, date, isToday }: { logs: LogEn
         </span>
         <div className="grow">
           <div style={{ fontWeight: 650 }} className="num">
-            {gap > 0 ? `${gap} g protein to go` : 'Protein goal hit'}
-            {gap <= 0 && <Check size={16} style={{ color: 'var(--accent)', verticalAlign: -2, marginLeft: 6 }} />}
+            {shownGap > 0 ? `${shownGap} g protein to go` : 'Protein goal hit'}
+            {shownGap <= 0 && <Check size={16} style={{ color: 'var(--accent)', verticalAlign: -2, marginLeft: 6 }} />}
           </div>
           <div className="protein-track">
             <div style={{ width: `${pct}%` }} />
