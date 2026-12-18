@@ -40,7 +40,8 @@ export function useCountUp(value: number, ms = 1100): number {
     const run = () => {
       const start = performance.now()
       const tick = (now: number) => {
-        const t = Math.min(1, (now - start) / ms)
+        // A frame can be stamped a moment before start, so clamp at 0 too.
+        const t = Math.max(0, Math.min(1, (now - start) / ms))
         const eased = 1 - Math.pow(1 - t, 3)
         const v = from + (value - from) * eased
         shownRef.current = v
