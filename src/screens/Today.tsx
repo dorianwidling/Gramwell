@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, Zap, BookmarkPlus, Trash2, Check } from 'lucide-react'
-import { DetailBars, DetailLine, MacroBars, MacroLine, NumberInput, Ring, Sheet, useToast } from '../components/ui'
+import { DetailBars, DetailLine, MacroBars, MacroLine, NumberInput, Ring, Sheet, useCountUp, useToast } from '../components/ui'
 import { FoodPicker } from '../components/FoodPicker'
 import { useGoals, useLogs, usePresets } from '../lib/hooks'
 import { db, remove, save, uid } from '../lib/db'
@@ -30,6 +30,7 @@ export function Today() {
   const [savePreset, setSavePreset] = useState<MealSlot | null>(null)
 
   const total = useMemo(() => sumItems(logs ?? []), [logs])
+  const eatenKcal = useCountUp(total.kcal)
   const byMeal = useMemo(() => {
     const m = new Map<MealSlot, LogEntry[]>(MEAL_SLOTS.map((s) => [s, []]))
     logs?.forEach((l) => m.get(l.meal)?.push(l))
@@ -72,7 +73,7 @@ export function Today() {
         </div>
         <div className="row between wrap gap-8 mt-16">
           <div className="small muted num">
-            Eaten <b style={{ color: 'var(--ink)' }}>{Math.round(total.kcal).toLocaleString()}</b> of {goals.kcal.toLocaleString()} kcal
+            Eaten <b style={{ color: 'var(--ink)' }}>{Math.round(eatenKcal).toLocaleString()}</b> of {goals.kcal.toLocaleString()} kcal
           </div>
           {date === todayISO() && <MacroNudge total={total} goals={goals} date={date} />}
         </div>

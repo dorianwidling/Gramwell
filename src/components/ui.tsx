@@ -7,9 +7,62 @@ import { proteinScore, scoreLabel } from '../lib/plant'
 /* ---------- Sheet ---------- */
 // Count open sheets so stacked sheets closing in any order always give scrolling back.
 let openSheets = 0
+const sheetListeners = new Set<() => void>()
 function lockScroll(delta: number) {
   openSheets = Math.max(0, openSheets + delta)
   document.body.style.overflow = openSheets ? 'hidden' : ''
+  sheetListeners.forEach((fn) => fn())
+}
+
+/**
+ * A number that counts up (or down) to its new value instead of jumping.
+ * While a sheet is open it waits, so you see the climb when you're back on the screen.
+ * The first value after mount shows straight away, and reduced motion turns it off.
+ */
+export function useCountUp(value: number, ms = 1100): number {
+  const [shown, setShown] = useState(value)
+  const shownRef = useRef(value)
+  const mountedAt = useRef(0)
+  useEffect(() => {
+    mountedAt.current = performance.now()
+  }, [])
+  useEffect(() => {
+    const from = shownRef.current
+    if (from === value) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || performance.now() - mountedAt.current < 500) {
+      shownRef.current = value
+      setShown(value)
+      return
+    }
+    let raf = 0
+    let delay = 0
+    const run = () => {
+      const start = performance.now()
+      const tick = () => {
+        const t = Math.min(1, (performance.now() - start) / ms)
+        const eased = 1 - Math.pow(1 - t, 3)
+        const v = from + (value - from) * eased
+        shownRef.current = v
+        setShown(v)
+        if (t < 1) raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    const whenClear = () => {
+      if (openSheets) return
+      sheetListeners.delete(whenClear)
+      delay = window.setTimeout(run, 180)
+    }
+    sheetListeners.add(whenClear)
+    whenClear()
+    return () => {
+      sheetListeners.delete(whenClear)
+      clearTimeout(delay)
+      cancelAnimationFrame(raf)
+    }
+  }, [value, ms])
+  return shown
 }
 
 export function Sheet({
@@ -29,15 +82,21 @@ export function Sheet({
   wide?: boolean
   headerRight?: ReactNode
 }) {
+  // Lock once per sheet, not on every render: callers pass a new onClose each time,
+  // and re-locking briefly reads as "no sheet open" to anything waiting on that.
+  const closeRef = useRef(onClose)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    closeRef.current = onClose
+  }, [onClose])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', onKey)
     lockScroll(1)
     return () => {
       window.removeEventListener('keydown', onKey)
       lockScroll(-1)
     }
-  }, [onClose])
+  }, [])
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`sheet${tall ? ' tall' : ''}${wide ? ' wide' : ''}`} role="dialog" aria-modal="true">
@@ -155,7 +214,8 @@ export function DetailBars({ m, goals }: { m: Macros; goals: Goals }) {
   )
 }
 
-export function Ring({ value, goal, size = 148 }: { value: number; goal: number; size?: number }) {
+export function Ring({ value: target, goal, size = 148 }: { value: number; goal: number; size?: number }) {
+  const value = useCountUp(target)
   const stroke = 11
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -176,7 +236,6 @@ export function Ring({ value, goal, size = 148 }: { value: number; goal: number;
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
-          style={{ transition: 'stroke-dashoffset 0.6s cubic-bezier(0.2,0.8,0.2,1)' }}
         />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
@@ -202,18 +261,25 @@ export function MacroBars({ m, goals }: { m: Macros; goals: Goals }) {
   return (
     <div className="col gap-16 grow">
       {rows.map(([label, v, g, color]) => (
-        <div key={label}>
-          <div className="row between small" style={{ marginBottom: 6 }}>
-            <span style={{ fontWeight: 600 }}>{label}</span>
-            <span className="num muted">
-              <b style={{ color: 'var(--ink)', fontWeight: 650 }}>{Math.round(v)}</b> / {g} g
-            </span>
-          </div>
-          <div className="bar">
-            <i style={{ width: `${Math.min(100, g ? (v / g) * 100 : 0)}%`, background: color }} />
-          </div>
-        </div>
+        <MacroBar key={label} label={label} value={v} goal={g} color={color} />
       ))}
+    </div>
+  )
+}
+
+function MacroBar({ label, value, goal: g, color }: { label: string; value: number; goal: number; color: string }) {
+  const v = useCountUp(value)
+  return (
+    <div>
+      <div className="row between small" style={{ marginBottom: 6 }}>
+        <span style={{ fontWeight: 600 }}>{label}</span>
+        <span className="num muted">
+          <b style={{ color: 'var(--ink)', fontWeight: 650 }}>{Math.round(v)}</b> / {g} g
+        </span>
+      </div>
+      <div className="bar">
+        <i style={{ width: `${Math.min(100, g ? (v / g) * 100 : 0)}%`, background: color, transition: 'none' }} />
+      </div>
     </div>
   )
 }
