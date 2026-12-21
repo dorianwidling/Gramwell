@@ -39,6 +39,19 @@ export function slugify(s: string): string {
     .replace(/-+$/g, '')
 }
 
+/**
+ * The two short links for one Instagram Reel, from a name like "tofu-curry" (or "ig-tofu-curry"):
+ * `ig-<reel>` for the recipe DM button (to the recipe page) and `ig-<reel>-dm` for the "Try Gramwell" DM button.
+ * Null when the name can't make a valid link.
+ */
+export function reelLinkSlugs(reel: unknown): { recipe: string; app: string } | null {
+  if (typeof reel !== 'string') return null
+  let base = slugify(reel).replace(/^ig-+/, '')
+  base = ('ig-' + base).slice(0, 37).replace(/-+$/g, '')
+  if (base.length < 4) return null
+  return { recipe: base, app: `${base}-dm` }
+}
+
 /** The short link a recipe's Play buttons go through: r-<slug>, at most 40 characters. */
 export function linkFor(slug: string): string {
   return ('r-' + slug).slice(0, 40).replace(/-+$/g, '')

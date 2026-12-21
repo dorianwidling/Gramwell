@@ -55,6 +55,7 @@ To switch it off, set `RECIPES_API_KEYS` to `off` and run Deploy Supabase again.
 | `imageBase64` | no | Or send the picture itself: base64 or a `data:image/jpeg;base64,...` URL, up to 8 MB (about 1600 px wide is plenty). Stored in Supabase. |
 | `imageAlt` | no | Describes the photo for screen readers. |
 | `reelUrl` | no | `https://` link to the Instagram Reel. Shows a "Watch the reel" button. |
+| `reel` | no | A short name for the Reel, e.g. `"tofu-curry"`. Also creates the Reel's two DM short links (below) and returns them as `reelLinks`. |
 
 Without a picture, the page draws a protein ring with the protein number, so a recipe can go out before it has a photo.
 
@@ -84,6 +85,16 @@ curl -X POST https://fsqjsjowifgstdvwxdfh.supabase.co/functions/v1/recipes \
   "warnings": []
 }
 ```
+
+**Reel DM links (`reel`):** sending `"reel": "tofu-curry"` creates, or reuses, two short links and returns them:
+
+- `reelLinks.recipeDm` = `gramwell.app/go/ig-tofu-curry` → the recipe page. Use it on the recipe button in the GoHighLevel DM.
+  The Reel keeps the credit: the recipe page passes it on to its Google Play buttons (install referrer) and to the web app.
+- `reelLinks.gramwellDm` = `gramwell.app/go/ig-tofu-curry-dm` → Google Play on Android, the web app everywhere else.
+  Use it on the "Try Gramwell free" button in the Gramwell DM and the check-in DM.
+
+Both show up in the dashboard (Links & QR) under the same campaign. If a link with that name already goes somewhere else,
+the API answers `409` and publishes nothing, so pick another reel name.
 
 **Tip for Reels:** put the recipe `url` in the caption or the comment-to-DM reply. If you'd rather credit the Reel
 itself, make a short link in the dashboard (Links & QR) whose destination is the recipe page; the page carries that
