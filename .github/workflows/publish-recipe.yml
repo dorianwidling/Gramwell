@@ -1,0 +1,38 @@
+name: Publish a recipe
+
+# Puts a recipe on gramwell.app/recipes/<slug>. Claude runs this for you (ask in the project: "publish a recipe
+# for …"), or run it yourself: Actions → Publish a recipe → Run workflow, and paste the recipe JSON.
+# The JSON shape is in RECIPES-API.md. To update a recipe, send the same slug with only what changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipe:
+        description: Recipe JSON (see RECIPES-API.md)
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send it to the recipes API
+        env:
+          RECIPE: ${{ inputs.recipe }}
+          RECIPES_API_KEYS: ${{ secrets.RECIPES_API_KEYS }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -z "$RECIPES_API_KEYS" ]; then echo "::error::Add the RECIPES_API_KEYS secret first (see RECIPES-API.md)."; exit 1; fi
+          key="${RECIPES_API_KEYS%%,*}"
+          printf '%s' "$RECIPE" > recipe.json
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST "https://$PROJECT_REF.supabase.co/functions/v1/recipes" \
+            -H "x-api-key: $key" -H "Content-Type: application/json" --data-binary @recipe.json)
+          cat out.json
+          {
+            echo "### Recipe: HTTP $code"
+            echo '```json'
+            cat out.json
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in 2*) ;; *) echo "::error::The recipe wasn't published (HTTP $code). See the problems above."; exit 1 ;; esac

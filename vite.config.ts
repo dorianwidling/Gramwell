@@ -83,7 +83,7 @@ export default defineConfig({
         navigateFallback: '/app.html',
         // Short links, the admin dashboard, server functions and the website's own pages must reach
         // the network (or their own cached page), never the app shell.
-        navigateFallbackDenylist: [/^\/go\//, /^\/admin/, /^\/api\//, /^\/$/, /^\/(privacy|terms|delete-account)(\.html)?$/],
+        navigateFallbackDenylist: [/^\/go\//, /^\/recipes(\/|$)/, /^\/admin/, /^\/api\//, /^\/$/, /^\/(privacy|terms|delete-account)(\.html)?$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/(world|search)\.openfoodfacts\.org\/.*/,
