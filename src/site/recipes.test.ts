@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esc, indexPage, per100, recipeJsonLd, recipePage, type Recipe } from '../../api/recipes'
+import { esc, indexPage, per100, recipeJsonLd, recipePage, searchText, topTags, type Recipe } from '../../api/recipes'
 import { linkFor, slugify, validate, type RecipeRow } from '../../supabase/functions/recipes/validate'
 import example from '../../recipes/tempeh-lentil-power-bowl.json'
 
@@ -84,5 +84,15 @@ describe('recipe pages', () => {
   it('lists recipes', () => {
     expect(indexPage([recipe])).toContain('/recipes/tempeh-lentil-power-bowl')
     expect(indexPage([])).toContain('on their way')
+  })
+  it('makes recipes findable by ingredient and tag, with filters', () => {
+    expect(searchText(recipe)).toContain('tempeh')
+    expect(searchText(recipe)).toContain('edamame')
+    expect(searchText(recipe)).toContain('meal prep')
+    expect(topTags([recipe, { ...recipe, tags: ['bowl', 'curry'] }])[0]).toBe('bowl')
+    const page = indexPage([recipe])
+    expect(page).toContain('id="q"')
+    expect(page).toContain('data-f="tag:bowl"')
+    expect(page).toContain('data-p="46"')
   })
 })
