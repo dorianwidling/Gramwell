@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { esc, indexPage, per100, recipeJsonLd, recipePage, searchText, topTags, type Recipe } from '../../api/recipes'
-import { linkFor, slugify, validate, type RecipeRow } from '../../supabase/functions/recipes/validate'
+import { linkFor, reelLinkSlugs, slugify, validate, type RecipeRow } from '../../supabase/functions/recipes/validate'
 import example from '../../recipes/tempeh-lentil-power-bowl.json'
 
 const ok = (input: Record<string, unknown>, existing?: RecipeRow) => {
@@ -56,6 +56,17 @@ describe('recipe validation', () => {
   it('only takes https pictures', () => {
     expect(problems({ ...example, image: 'http://example.com/a.jpg' })).toMatch(/image/)
     expect(ok({ ...example, image: 'https://example.com/a.jpg' }).row.image_url).toBe('https://example.com/a.jpg')
+  })
+})
+
+describe('reel links', () => {
+  it('makes ig-<reel> and ig-<reel>-dm', () => {
+    expect(reelLinkSlugs('Tofu Curry')).toEqual({ recipe: 'ig-tofu-curry', app: 'ig-tofu-curry-dm' })
+    expect(reelLinkSlugs('ig-tofu-curry')).toEqual({ recipe: 'ig-tofu-curry', app: 'ig-tofu-curry-dm' })
+    const long = reelLinkSlugs('x'.repeat(80))!
+    expect(long.app.length).toBeLessThanOrEqual(40)
+    expect(reelLinkSlugs('!!')).toBeNull()
+    expect(reelLinkSlugs(5)).toBeNull()
   })
 })
 

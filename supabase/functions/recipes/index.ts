@@ -10,10 +10,12 @@
 // See RECIPES-API.md for the JSON shape.
 import { admin } from '../_shared/pro.ts'
 import { keyOk, keys } from '../stats/index.ts'
-import { linkFor, type RecipeRow, SLUG, validate } from './validate.ts'
+import { linkFor, type RecipeRow, reelLinkSlugs, SLUG, validate } from './validate.ts'
 
 const SITE = 'https://gramwell.app'
 const PLAY = 'https://play.google.com/store/apps/details?id=app.gramwell'
+// Android phones go straight to Google Play, everyone else to the web app (see api/go.ts).
+const SPLIT = 'https://gramwell.app/app?android=play'
 const BUCKET = 'recipe-images'
 const MAX_IMAGE = 8 * 1024 * 1024
 
@@ -53,6 +55,17 @@ async function publish(body: Record<string, unknown>): Promise<Response> {
     if (data) return json({ error: `A recipe at /recipes/${row.slug} already exists. Send "slug": "${row.slug}" to update it, or pick another slug.` }, 409)
   }
 
+  // Optional: the two short links for the Instagram Reel this recipe goes with, for the GoHighLevel DM flow.
+  const reel = body.reel === undefined || body.reel === null || body.reel === '' ? null : reelLinkSlugs(body.reel)
+  if (body.reel && !reel) return json({ error: 'The recipe has problems. Nothing was published.', problems: ['reel must be a short name like "tofu-curry" (letters, numbers, dashes).'] }, 422)
+  const recipeUrl = `${SITE}/recipes/${row.slug}`
+  if (reel) {
+    const { data: taken } = await admin.from('short_links').select('slug,destination').in('slug', [reel.recipe, reel.app])
+    const clash = (taken ?? []).find((l) => (l.slug === reel.recipe ? l.destination !== recipeUrl : l.destination !== SPLIT))
+    if (clash)
+      return json({ error: `The link gramwell.app/go/${clash.slug} already exists and goes to ${clash.destination}. Pick another reel name. Nothing was published.` }, 409)
+  }
+
   if (typeof body.imageBase64 === 'string' && body.imageBase64) {
     try {
       row.image_url = await storeImage(row.slug, body.imageBase64, typeof body.imageType === 'string' ? body.imageType : undefined)
@@ -77,13 +90,27 @@ async function publish(body: Record<string, unknown>): Promise<Response> {
     updated_at: now,
   })
   if (error) return json({ error: `Couldn't save: ${error.message}` }, 500)
+
+  let reelLinks: { recipeDm: string; gramwellDm: string } | undefined
+  if (reel) {
+    const { error: linkError } = await admin.from('short_links').upsert(
+      [
+        { slug: reel.recipe, destination: recipeUrl, label: `Reel: ${row.title} (recipe DM)`.slice(0, 80), channel: 'ig-reel', campaign: reel.recipe },
+        { slug: reel.app, destination: SPLIT, label: `Reel: ${row.title} (Gramwell DM)`.slice(0, 80), channel: 'ig-dm', campaign: reel.recipe },
+      ],
+      { onConflict: 'slug', ignoreDuplicates: true },
+    )
+    if (linkError) return json({ error: `The recipe was saved, but the reel links weren't: ${linkError.message}. Send it again.` }, 500)
+    reelLinks = { recipeDm: `${SITE}/go/${reel.recipe}`, gramwellDm: `${SITE}/go/${reel.app}` }
+  }
   return json({
     ok: true,
     action: existing ? 'updated' : 'created',
     status: row.status,
     slug: row.slug,
-    url: `${SITE}/recipes/${row.slug}`,
+    url: recipeUrl,
     link: `${SITE}/go/${link}`,
+    ...(reelLinks ? { reelLinks } : {}),
     image: row.image_url,
     note: row.status === 'published' ? 'Live within about a minute.' : 'Saved as a draft: not on the site until status is "published".',
     warnings: out.warnings,
