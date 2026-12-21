@@ -1,0 +1,37 @@
+{
+  "slug": "tempeh-lentil-power-bowl",
+  "title": "Sticky Tempeh & Lentil Power Bowl",
+  "description": "Maple-soy tempeh over warm lentils, edamame and spinach with a lemony tahini drizzle. 46g of plant protein in one bowl, ready in 20 minutes.",
+  "diet": "vegan",
+  "servings": 1,
+  "prepMinutes": 5,
+  "cookMinutes": 15,
+  "nutrition": { "calories": 605, "protein": 46, "carbs": 54, "fat": 27, "fiber": 17 },
+  "ingredients": [
+    { "group": "Sticky tempeh", "amount": "100 g", "name": "tempeh", "note": "cut into thin strips" },
+    { "group": "Sticky tempeh", "amount": "1 tsp", "name": "olive oil" },
+    { "group": "Sticky tempeh", "amount": "2 tsp", "name": "soy sauce or tamari" },
+    { "group": "Sticky tempeh", "amount": "1 tsp", "name": "maple syrup" },
+    { "group": "Sticky tempeh", "amount": "1 clove", "name": "garlic", "note": "grated" },
+    { "group": "Bowl", "amount": "150 g", "name": "cooked green or brown lentils", "note": "about 3/4 cup" },
+    { "group": "Bowl", "amount": "60 g", "name": "shelled edamame", "note": "thawed" },
+    { "group": "Bowl", "amount": "1 handful", "name": "baby spinach", "note": "about 40 g" },
+    { "group": "Bowl", "amount": "1/3", "name": "cucumber", "note": "sliced" },
+    { "group": "Tahini drizzle", "amount": "1 tbsp", "name": "tahini" },
+    { "group": "Tahini drizzle", "amount": "2 tsp", "name": "lemon juice" },
+    { "group": "Tahini drizzle", "amount": "1 to 2 tbsp", "name": "warm water" },
+    { "group": "Tahini drizzle", "amount": "1 pinch", "name": "salt and chilli flakes" }
+  ],
+  "steps": [
+    "Heat the oil in a non-stick pan over medium-high heat. Lay the tempeh strips flat and cook for 3 to 4 minutes a side until golden.",
+    "Stir the soy sauce, maple syrup and garlic together, pour over the tempeh and toss for 1 minute until sticky and glazed.",
+    "Warm the lentils and edamame in the same pan for 2 minutes, then fold in the spinach until it just wilts.",
+    "Whisk the tahini, lemon juice and salt, adding warm water a little at a time until it drizzles.",
+    "Pile the lentils and greens into a bowl, top with the tempeh and cucumber, then drizzle with the tahini and finish with chilli flakes."
+  ],
+  "tips": [
+    "Steam the tempeh for 5 minutes first if you find it bitter.",
+    "Make it 55g+ protein: double the edamame (adds about 7g protein and 75 calories)."
+  ],
+  "tags": ["bowl", "tempeh", "lentils", "meal prep", "20 minutes"]
+}

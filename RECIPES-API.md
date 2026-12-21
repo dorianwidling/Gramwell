@@ -1,0 +1,96 @@
+# Gramwell recipes API
+
+Puts recipes on **gramwell.app/recipes/&lt;slug&gt;**: mobile-first pages with the protein, calories and macros per
+serving, Google "Recipe" rich-result data, and Google Play buttons that go through a short link made for each recipe
+(`gramwell.app/go/r-<slug>`), so the dashboard at gramwell.app/admin shows the clicks, installs, trials and payments
+each recipe brings. iPhone visitors are offered the web app instead of Google Play. New and changed recipes are live
+within about a minute; no deploy needed.
+
+There are three ways to publish, all using the same API:
+
+1. **Ask Claude** in the Gramwell project: "Publish a recipe for high-protein chickpea curry". Claude writes it and
+   runs the **Publish a recipe** GitHub Action.
+2. **Run it yourself:** GitHub → Actions → **Publish a recipe** → Run workflow → paste the recipe JSON.
+3. **Your Reels app** calls the API directly (below).
+
+## Turn it on (once)
+
+1. Make a key: on your Mac, open Terminal and run `openssl rand -hex 32`, then copy what it prints.
+2. GitHub → this repo → **Settings → Secrets and variables → Actions → New repository secret**: name
+   `RECIPES_API_KEYS`, value = that key. (To swap keys without downtime: new and old, comma-separated, then remove the old one.)
+3. **Actions → Deploy Supabase → Run workflow.**
+4. Put the same key in your Reels app's settings or the macOS Keychain, not in its code.
+
+To switch it off, set `RECIPES_API_KEYS` to `off` and run Deploy Supabase again.
+
+## For the Reels app (paste this into its Claude session)
+
+**Endpoint:** `https://fsqjsjowifgstdvwxdfh.supabase.co/functions/v1/recipes`
+**Auth header:** `x-api-key: <key>` (or `Authorization: Bearer <key>`). Wrong or missing key → `401`.
+
+| Call | What it does |
+|---|---|
+| `POST /recipes` with a JSON body | Creates the recipe, or updates the one with the same `slug`. When updating, send only what changes. |
+| `GET /recipes` | Lists every recipe, drafts too: slug, status, title, dates, url. |
+| `GET /recipes?slug=<slug>` | One recipe as stored. |
+| `DELETE /recipes?slug=<slug>` | Removes it for good. To hide it instead, POST `{"slug": "...", "status": "draft"}`. |
+
+**Recipe JSON** (full example: `recipes/tempeh-lentil-power-bowl.json`):
+
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | 3 to 90 characters. |
+| `description` | yes | The hook, 1 or 2 sentences (10 to 300 characters). Also the Google snippet. |
+| `servings` | yes | 1 to 24. |
+| `nutrition` | yes | **Per serving**: `{ "calories": 605, "protein": 46, "carbs": 54, "fat": 27, "fiber": 17 }` (grams; fibre optional). |
+| `ingredients` | yes | List of `{ "amount": "100 g", "name": "tempeh", "note": "cut into strips", "group": "Sticky tempeh" }`, or plain strings. `group` makes sub-headings. |
+| `steps` | yes | List of strings, one per step, no numbers needed. |
+| `slug` | no | Lowercase letters, numbers, dashes. Default: made from the title. Send it to update a recipe. |
+| `diet` | no | `"vegan"` (default) or `"vegetarian"`. |
+| `status` | no | `"published"` (default) or `"draft"`. |
+| `prepMinutes`, `cookMinutes` | no | Whole minutes. |
+| `tips` | no | List of strings. |
+| `tags` | no | List of short words, used for Google keywords. |
+| `image` | no | `https://` link to a JPEG, PNG or WebP. Portrait 4:5 looks best. |
+| `imageBase64` | no | Or send the picture itself: base64 or a `data:image/jpeg;base64,...` URL, up to 8 MB (about 1600 px wide is plenty). Stored in Supabase. |
+| `imageAlt` | no | Describes the photo for screen readers. |
+| `reelUrl` | no | `https://` link to the Instagram Reel. Shows a "Watch the reel" button. |
+
+Without a picture, the page draws a protein ring with the protein number, so a recipe can go out before it has a photo.
+
+**Rules the API enforces** (it answers `422` with a `problems` list and publishes nothing):
+- No meat, poultry, fish or seafood, ever.
+- Vegan recipes: no eggs, dairy or honey. Name the plant version ("vegan butter", "oat milk") or set `diet` to `"vegetarian"`.
+- If calories and protein/carbs/fat disagree by more than 20%, it still publishes but returns a `warnings` entry.
+
+**Example:**
+
+```bash
+curl -X POST https://fsqjsjowifgstdvwxdfh.supabase.co/functions/v1/recipes \
+  -H "x-api-key: $GRAMWELL_RECIPES_KEY" -H "Content-Type: application/json" \
+  --data-binary @recipes/tempeh-lentil-power-bowl.json
+```
+
+```json
+{
+  "ok": true,
+  "action": "created",
+  "status": "published",
+  "slug": "tempeh-lentil-power-bowl",
+  "url": "https://gramwell.app/recipes/tempeh-lentil-power-bowl",
+  "link": "https://gramwell.app/go/r-tempeh-lentil-power-bowl",
+  "image": null,
+  "note": "Live within about a minute.",
+  "warnings": []
+}
+```
+
+**Tip for Reels:** put the recipe `url` in the caption or the comment-to-DM reply. If you'd rather credit the Reel
+itself, make a short link in the dashboard (Links & QR) whose destination is the recipe page; the page carries that
+link through to Google Play, so the install counts for the Reel.
+
+## How it's built
+
+- Table `public.site_recipes` and public bucket `recipe-images` (migration `20261221120000_site_recipes.sql`).
+- Edge Function `supabase/functions/recipes` (checks and saves; rules in `validate.ts`, tested by `npm test`).
+- Vercel function `api/recipes.ts` renders `/recipes`, `/recipes/<slug>` and `/recipes/sitemap.xml`, styled by `public/recipes.css`.

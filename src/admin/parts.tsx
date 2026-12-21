@@ -139,6 +139,7 @@ export const CHANNEL_LABEL: Record<string, string> = {
   'ig-ad': 'IG ad',
   email: 'Email',
   qr: 'QR code',
+  recipe: 'Recipe page',
   other: 'Other',
 }
 export const COUNTRY = (code: string) => {

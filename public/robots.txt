@@ -5,3 +5,4 @@ Disallow: /go/
 Disallow: /api/
 
 Sitemap: https://gramwell.app/sitemap.xml
+Sitemap: https://gramwell.app/recipes/sitemap.xml
