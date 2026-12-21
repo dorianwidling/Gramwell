@@ -92,7 +92,7 @@ ${o.noindex ? '<meta name="robots" content="noindex"/>' : ''}
 <meta name="twitter:card" content="${o.image ? 'summary_large_image' : 'summary'}"/>
 <link rel="preload" href="/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin/>
-<link rel="stylesheet" href="/recipes.css?v=2"/>
+<link rel="stylesheet" href="/recipes.css?v=3"/>
 ${o.jsonLd ? `<script type="application/ld+json">${JSON.stringify(o.jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
 </head>`
 }
@@ -265,6 +265,70 @@ function card(r: Recipe): string {
 </a>`
 }
 
+/** The words a recipe can be found by: title, description, tags, diet and ingredient names. */
+export function searchText(r: Recipe): string {
+  return [r.title, r.description, r.diet, ...r.tags, ...r.ingredients.map((i) => i.name)]
+    .join(' ')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+/** The most used tags, for the filter chips. */
+export function topTags(list: Recipe[], max = 8): string[] {
+  const n = new Map<string, number>()
+  for (const r of list) for (const t of new Set(r.tags)) n.set(t, (n.get(t) ?? 0) + 1)
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max).map(([t]) => t)
+}
+
+/** A card in the searchable grid: the numbers the filters and sorting need ride along as data attributes. */
+function gridItem(r: Recipe, i: number): string {
+  const attrs = [
+    `data-q="${esc(searchText(r))}"`,
+    `data-tags="${esc(r.tags.join('|'))}"`,
+    `data-p="${r.nutrition.protein}"`,
+    `data-cal="${Math.round(r.nutrition.calories)}"`,
+    `data-t="${totalMinutes(r) || 9999}"`,
+    `data-p100="${per100(r).toFixed(2)}"`,
+    `data-i="${i}"`,
+  ].join(' ')
+  return `<div class="item" ${attrs}>${card(r)}</div>`
+}
+
+/** Search, filters and sorting for the list page. Runs in the browser over the cards already on the page. */
+const SEARCH_SCRIPT = `<script>(function(){
+var d=document,grid=d.getElementById('grid');if(!grid)return;
+var items=[].slice.call(grid.querySelectorAll('.item')),promo=d.getElementById('promo'),
+ q=d.getElementById('q'),sort=d.getElementById('sort'),count=d.getElementById('count'),none=d.getElementById('none'),
+ chips=[].slice.call(d.querySelectorAll('.chips button')),on={};
+var norm=function(s){return(s||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()};
+var tests={'p40':function(e){return+e.dataset.p>=40},'t20':function(e){return+e.dataset.t<=20},'c400':function(e){return+e.dataset.cal<400}};
+function test(f,e){return tests[f]?tests[f](e):('|'+e.dataset.tags+'|').indexOf('|'+f.slice(4)+'|')>=0}
+function run(push){
+ var words=norm(q.value).split(' ').filter(Boolean),fs=Object.keys(on),shown=[];
+ items.forEach(function(e){var ok=words.every(function(w){return(' '+e.dataset.q).indexOf(' '+w)>=0})&&fs.every(function(f){return test(f,e)});e.hidden=!ok;if(ok)shown.push(e)});
+ var k=sort.value,by={new:function(e){return+e.dataset.i},protein:function(e){return-e.dataset.p},p100:function(e){return-e.dataset.p100},quick:function(e){return+e.dataset.t},cal:function(e){return+e.dataset.cal}}[k]||function(e){return+e.dataset.i};
+ items.slice().sort(function(a,b){return by(a)-by(b)||a.dataset.i-b.dataset.i}).forEach(function(e){grid.appendChild(e)});
+ if(promo){var vis=items.filter(function(e){return!e.hidden}).sort(function(a,b){return by(a)-by(b)||a.dataset.i-b.dataset.i});promo.hidden=vis.length<4;if(vis.length>=4)grid.insertBefore(promo,vis[4]||null)}
+ count.textContent=shown.length+(shown.length===1?' recipe':' recipes');none.hidden=shown.length>0;
+ d.getElementById('clear').hidden=!words.length&&!fs.length;
+ var u=new URL(location.href);['q','f','sort'].forEach(function(p){u.searchParams.delete(p)});
+ if(words.length)u.searchParams.set('q',q.value.trim());if(fs.length)u.searchParams.set('f',fs.join(','));if(k!=='new')u.searchParams.set('sort',k);
+ history.replaceState(null,'',u.pathname+u.search+u.hash);
+}
+chips.forEach(function(b){b.addEventListener('click',function(){var f=b.dataset.f;if(on[f])delete on[f];else on[f]=1;b.setAttribute('aria-pressed',!!on[f]);run()})});
+var t;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(run,80)});
+q.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();q.blur()}});
+sort.addEventListener('change',run);
+function clear(){q.value='';on={};chips.forEach(function(b){b.setAttribute('aria-pressed','false')});run()}
+d.getElementById('clear').addEventListener('click',clear);d.getElementById('none-clear').addEventListener('click',clear);
+var p=new URLSearchParams(location.search);q.value=p.get('q')||'';if(p.get('sort'))sort.value=p.get('sort');
+(p.get('f')||'').split(',').forEach(function(f){var b=chips.filter(function(c){return c.dataset.f===f})[0];if(b){on[f]=1;b.setAttribute('aria-pressed','true')}});
+d.querySelector('.finder').hidden=false;run();
+})()</script>`
+
 export function indexPage(list: Recipe[]): string {
   const url = `${SITE}/recipes`
   const jsonLd = {
@@ -272,21 +336,39 @@ export function indexPage(list: Recipe[]): string {
     '@type': 'ItemList',
     itemListElement: list.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/recipes/${r.slug}` })),
   }
-  return `${head({ title: `High-protein vegan recipes | ${BRAND.name}`, description: 'High-protein vegan and vegetarian recipes with the protein, calories and macros per serving, from the team behind Gramwell.', url, jsonLd })}
+  const chip = (f: string, label: string) => `<button type="button" data-f="${esc(f)}" aria-pressed="false">${esc(label)}</button>`
+  const chips = [
+    chip('p40', '40g+ protein'),
+    chip('t20', 'Under 20 min'),
+    chip('c400', 'Under 400 cal'),
+    ...topTags(list).map((t) => chip(`tag:${t}`, t.charAt(0).toUpperCase() + t.slice(1))),
+  ].join('')
+  const promo = `<aside id="promo" class="promo"><img src="/logo.svg" alt="" width="40" height="40"/><div><b>Know exactly how much protein you still need today.</b><span>${BRAND.name} shows your protein gap and the fewest-calorie way to close it, with recipes like these.</span></div><a class="btn btn-sm" href="/go/recipes" data-play><span data-label data-ios="Build my plan">Get the app</span></a></aside>`
+  const finder = `<div class="finder" data-first-cta hidden>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search recipes</span><input id="q" type="search" placeholder="Search tofu, curry, breakfast…" autocomplete="off" enterkeyhint="search"/></label>
+      <div class="chips" role="group" aria-label="Filters">${chips}</div>
+      <div class="bar"><span id="count" aria-live="polite"></span><button type="button" id="clear" class="link" hidden>Clear</button><label class="sort">Sort <select id="sort"><option value="new">Newest</option><option value="protein">Most protein</option><option value="p100">Protein per calorie</option><option value="quick">Quickest</option><option value="cal">Fewest calories</option></select></label></div>
+    </div>`
+  return `${head({ title: `High-protein vegan recipes | ${BRAND.name}`, description: 'Search high-protein vegan and vegetarian recipes by ingredient, protein, calories and time. Protein, calories and macros per serving on every recipe.', url, jsonLd })}
 <body>
 ${header('recipes')}
 <main>
   <section class="ix-hero"><div class="wrap">
     <p class="eyebrow">Recipes</p>
     <h1>High-protein recipes, <span class="p">all plants.</span></h1>
-    <p class="lede">Every recipe shows the protein, calories and macros per serving, and how much protein you get per 100 calories.</p>
-    <a class="btn" href="/go/recipes" data-play data-first-cta>${PLAY_ICON}<span data-label data-ios="Build my protein plan">Track your protein with ${BRAND.name}</span></a>
+    <p class="lede">Protein, calories and macros per serving on every recipe.</p>
+    ${list.length ? finder : ''}
   </div></section>
-  <section class="more ix"><div class="wrap">${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="empty">The first recipes are on their way. Check back soon.</p>'}</div></section>
+  <section class="more ix"><div class="wrap">${
+    list.length
+      ? `<div class="grid" id="grid">${list.map(gridItem).join('')}${promo}</div><div id="none" class="empty" hidden>No recipes match that yet. <button type="button" id="none-clear" class="link">Clear the search</button></div>`
+      : `<p class="empty">The first recipes are on their way. Check back soon.</p><a class="btn" href="/go/recipes" data-play data-first-cta>${PLAY_ICON}<span data-label data-ios="Build my protein plan">Track your protein with ${BRAND.name}</span></a>`
+  }</div></section>
 </main>
 ${footer()}
 <div class="sticky"><img src="/logo.svg" alt="" width="36" height="36"/><span><b>${BRAND.name}</b>Hit your protein on plants</span><a class="btn btn-sm" href="/go/recipes" data-play><span data-label data-ios="Try it">Get the app</span></a></div>
 ${SCRIPT}
+${list.length ? SEARCH_SCRIPT : ''}
 </body></html>`
 }
 
@@ -335,7 +417,7 @@ export async function GET(request: Request): Promise<Response> {
       const list = await query('order=published_at.desc')
       return new Response(sitemap(list), { headers: { 'Content-Type': 'application/xml', 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=86400' } })
     }
-    if (!slug) return html(indexPage(await query('order=published_at.desc&limit=200')))
+    if (!slug) return html(indexPage(await query('order=published_at.desc&limit=1000')))
     if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug)) return html(notFoundPage(), 404)
     const [one, more] = await Promise.all([query(`slug=eq.${slug}`), query('order=published_at.desc&limit=5')])
     if (!one[0]) return html(notFoundPage(), 404)
