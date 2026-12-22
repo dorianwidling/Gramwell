@@ -34,6 +34,8 @@ To switch it off, set `RECIPES_API_KEYS` to `off` and run Deploy Supabase again.
 | `GET /recipes` | Lists every recipe, drafts too: slug, status, title, dates, url. |
 | `GET /recipes?slug=<slug>` | One recipe as stored. |
 | `DELETE /recipes?slug=<slug>` | Removes it for good. To hide it instead, POST `{"slug": "...", "status": "draft"}`. |
+| `GET /recipes/foods` | Gramwell's food list with numbers per 100 g. |
+| `POST /recipes/nutrition` | Works out a recipe's numbers without saving anything (see "Checking the numbers"). |
 
 **Recipe JSON** (full example: `recipes/tempeh-lentil-power-bowl.json`):
 
@@ -96,6 +98,24 @@ curl -X POST https://fsqjsjowifgstdvwxdfh.supabase.co/functions/v1/recipes \
 Both show up in the dashboard (Links & QR) under the same campaign. If a link with that name already goes somewhere else,
 the API answers `409` and publishes nothing, so pick another reel name.
 
+**Checking the numbers:** `POST /recipes/nutrition` uses the app's own food list and maths, so the answer is what
+Gramwell shows for that recipe. Send:
+
+```json
+{
+  "name": "Chocolate oats", "servings": 2,
+  "ingredients": [
+    { "name": "oats", "amount": "1 cup", "grams": 80, "food": "Rolled oats, dry" },
+    { "name": "mystery syrup", "grams": 10, "per100": { "kcal": 300, "protein": 0, "carbs": 75, "fat": 0 } }
+  ]
+}
+```
+
+`food` is an exact name from `GET /recipes/foods`; without it, the name is matched only when it's clearly the same food.
+`per100` is for foods Gramwell doesn't have. The answer has `perServing`, each ingredient, `warnings`, and `link`, which
+opens the recipe in the app, unsaved. `ok` is `false` when someone should look first: an ingredient has no numbers, more
+than 10% of the calories or protein is estimated, or an amount like "1 cup" doesn't fit its grams.
+
 **Tip for Reels:** put the recipe `url` in the caption or the comment-to-DM reply. If you'd rather credit the Reel
 itself, make a short link in the dashboard (Links & QR) whose destination is the recipe page; the page carries that
 link through to Google Play, so the install counts for the Reel.
@@ -104,4 +124,6 @@ link through to Google Play, so the install counts for the Reel.
 
 - Table `public.site_recipes` and public bucket `recipe-images` (migration `20261221120000_site_recipes.sql`).
 - Edge Function `supabase/functions/recipes` (checks and saves; rules in `validate.ts`, tested by `npm test`).
+- The number check is `src/lib/recipeCheck.ts`. The function uses copies of it and the food list in
+  `supabase/functions/_shared`; after changing one, copy it over (`npm test` fails if they differ).
 - Vercel function `api/recipes.ts` renders `/recipes`, `/recipes/<slug>` and `/recipes/sitemap.xml`, styled by `public/recipes.css`.

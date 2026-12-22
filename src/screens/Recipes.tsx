@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BookOpen, Link2, Plus, Sparkles, Trash2, ClipboardPaste, Scale } from 'lucide-react'
 import { DetailLine, MacroLine, NumberInput, Sheet, useToast } from '../components/ui'
 import { FoodPicker } from '../components/FoodPicker'
@@ -6,6 +6,7 @@ import { useFoods, useRecipes } from '../lib/hooks'
 import { getKV, remove, save, uid } from '../lib/db'
 import { fmtG, forGrams, rawWeight, recipePer100, recipeTotalWeight, scale, sumItems } from '../lib/nutrition'
 import { importFromText, importFromUrl, type ImportedRecipe } from '../lib/recipeImport'
+import { takeLinkedRecipe } from '../lib/recipeLink'
 import { openPaywall, usePro } from '../lib/pro'
 import { ProRequiredError } from '../lib/labelScan'
 import { PRO_NAME } from '../lib/brand'
@@ -17,6 +18,17 @@ export function Recipes() {
   const recipes = useRecipes()
   const [editing, setEditing] = useState<{ recipe: Recipe; isNew?: boolean; method?: ImportedRecipe['method'] } | null>(null)
   const [importing, setImporting] = useState<'link' | 'paste' | null>(null)
+
+  // Opened from an "Open in Gramwell" link: show that recipe, not saved until they tap Save.
+  useEffect(() => {
+    const open = () => {
+      const r = takeLinkedRecipe()
+      if (r) setEditing({ isNew: true, recipe: { id: uid(), ...r, updatedAt: 0 } })
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
 
   return (
     <div className="page">

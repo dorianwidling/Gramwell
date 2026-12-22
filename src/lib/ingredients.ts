@@ -1,5 +1,5 @@
-import type { Food, RecipeIngredient } from './types'
-import { ZERO } from './nutrition'
+import type { Food, RecipeIngredient } from './types.ts'
+import { ZERO } from './nutrition.ts'
 
 const UNICODE_FRACTIONS: Record<string, string> = {
   '½': ' 1/2', '⅓': ' 1/3', '⅔': ' 2/3', '¼': ' 1/4', '¾': ' 3/4', '⅕': ' 1/5', '⅛': ' 1/8', '⅜': ' 3/8', '⅝': ' 5/8', '⅞': ' 7/8',

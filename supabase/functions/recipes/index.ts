@@ -6,9 +6,14 @@
 //   GET    /functions/v1/recipes              list every recipe, drafts too
 //   GET    /functions/v1/recipes?slug=<slug>  one recipe, as stored
 //   DELETE /functions/v1/recipes?slug=<slug>  take it off the site for good (use status "draft" to hide it instead)
+//   GET    /functions/v1/recipes/foods        the food list a recipe is worked out from, per 100 g
+//   POST   /functions/v1/recipes/nutrition    a recipe's numbers as the app shows them, plus a link that opens it there
+//                                             (saves and publishes nothing)
 //
 // See RECIPES-API.md for the JSON shape.
 import { admin } from '../_shared/pro.ts'
+import { BUILTIN_FOODS } from '../_shared/builtinFoods.ts'
+import { checkRecipe, readCheckInput } from '../_shared/recipeCheck.ts'
 import { keyOk, keys } from '../stats/index.ts'
 import { linkFor, type RecipeRow, reelLinkSlugs, SLUG, validate } from './validate.ts'
 
@@ -126,7 +131,20 @@ if (import.meta.main) {
 
     const url = new URL(req.url)
     const slug = (url.searchParams.get('slug') ?? '').trim().toLowerCase()
+    const path = url.pathname.replace(/\/+$/, '')
     try {
+      if (path.endsWith('/foods')) {
+        if (req.method !== 'GET') return json({ error: 'Use GET.' }, 405)
+        return json({ foods: BUILTIN_FOODS.map((f) => ({ name: f.name, per100: f.per100 })) })
+      }
+      if (path.endsWith('/nutrition')) {
+        if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405)
+        const body = await req.json().catch(() => null)
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Send one recipe as a JSON object.' }, 400)
+        const input = readCheckInput(body as Record<string, unknown>)
+        if ('errors' in input) return json({ error: "The recipe can't be worked out.", problems: input.errors }, 422)
+        return json(checkRecipe(input))
+      }
       if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
         let body: unknown
         try {
