@@ -9,6 +9,7 @@ import { Settings } from './screens/Settings'
 import { Trends } from './screens/Trends'
 import { startSync } from './lib/sync'
 import { setKV } from './lib/db'
+import { stashLinkedRecipe } from './lib/recipeLink'
 import { backfillDetailNutrients } from './lib/backfill'
 import { APP_NAME } from './lib/brand'
 import { refreshPro, startPro, usePro } from './lib/pro'
@@ -31,6 +32,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 function readHash(): TabId {
+  if (stashLinkedRecipe()) return 'recipes'
   const h = window.location.hash.slice(1).split('?')[0]
   const join = h.match(/^join=([A-Za-z0-9]{6})$/)
   if (join) {

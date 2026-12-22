@@ -1,4 +1,4 @@
-import type { Food, Portion } from './types'
+import type { Food, Portion } from './types.ts'
 
 /**
  * Plant-based (and vegetarian) ingredients, per 100 g, approximated from USDA FoodData Central

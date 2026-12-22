@@ -1,4 +1,4 @@
-import type { Goals, LogItem, Macros, Recipe, RecipeIngredient } from './types'
+import type { Goals, LogItem, Macros, Recipe, RecipeIngredient } from './types.ts'
 
 export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, satFat: 0 }
 
