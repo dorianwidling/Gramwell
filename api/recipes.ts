@@ -8,7 +8,7 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_
 const SITE = 'https://gramwell.app'
 const PLAY = 'https://play.google.com/store/apps/details?id=app.gramwell'
 // Kept in step with brand.config.json by hand: the website's other pages get these from the Vite build.
-const BRAND = { name: 'Gramwell', company: 'Broken Tower Knives', location: 'Glenwood Street, Quinte West, Ontario, Canada', trialDays: 7, support: 'support@gramwell.app' }
+const BRAND = { name: 'Gramwell', company: 'Broken Tower Knives', location: 'PO Box 197, Frankford, ON K0K 2C0, Canada', trialDays: 7, support: 'support@gramwell.app' }
 
 declare const process: { env: Record<string, string | undefined> }
 
