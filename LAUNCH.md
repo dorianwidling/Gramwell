@@ -52,6 +52,8 @@ Every new account's email, quiz answers and subscription status go to GoHighLeve
 - [ ] **Actions → Deploy Supabase → Run workflow**. The run page shows a "GoHighLevel" line with how many sign-ups were sent.
 - [ ] Test: create an account on gramwell.app with a spare email and tick the email box. In GoHighLevel → Contacts, it shows with tags starting `gramwell`.
 - [ ] CASL: GoHighLevel → **Settings → Business Profile** has your business name and mailing address (it goes in every email footer), and every marketing email has the unsubscribe link.
+- [ ] `companyLocation` in brand.config.json is a full mailing address (street number or PO box, and postal code). It shows under the email opt-in, on the privacy page and in the terms.
+- [ ] "Finish signing up" emails (made an account, no trial yet) are marketing too: only `gramwell marketing-ok`, and stop on `gramwell status: trial` or `subscriber`. Link them to `gramwell.app/go/finish` to count clicks.
 - [ ] Marketing emails (tips, offers, newsletters) only ever go to the tag `gramwell marketing-ok`. Make a Smart List filtered on it and send campaigns to that list. Account emails, like "your trial ends tomorrow", can go to everyone.
 
 Tags each contact gets: `gramwell`, `gramwell status: signed-up | trial | subscriber | cancelled | billing-issue | expired` (only one at a time, kept current), `gramwell marketing-ok` (ticked the box), `gramwell goal: …`, `gramwell diet: …`, `gramwell avoids: …`, `gramwell struggle: …`, `gramwell wants: …`, `gramwell activity: …`, `gramwell platform: android | web`. Use "Contact Tag added" as a workflow trigger, for example `gramwell status: trial` for a welcome series.
