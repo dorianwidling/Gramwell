@@ -12,7 +12,7 @@ Gramwell is its own app, separate from Tare: its own repository, package name (`
 - **Protein gap closer** (Pro): the plant foods and recipes that close today's gap for the fewest calories.
 - **Complete-protein check** (Pro): lysine and methionine for the day against the WHO pattern, with what to add.
 - **Coach** (Pro): ask what to eat, what to limit and how to hit your targets. It sees your targets, today's log and food preferences. General information, not dietary or medical advice.
-- **AI tools** (Pro): meal photo estimates, nutrition label scanning, recipe import from any site.
+- **AI tools** (Pro): meal photo estimates, nutrition label scanning, recipe import from any site or a photo of a written recipe.
 
 ## Subscription (hard paywall)
 
