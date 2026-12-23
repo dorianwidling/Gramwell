@@ -18,7 +18,7 @@ const FEATURES: { id: ProFeature; also?: ProFeature[]; icon: typeof Camera; titl
   { id: 'amino', icon: Dna, title: 'Complete-protein check', sub: 'See if today covers lysine and methionine, and what to add if not.' },
   { id: 'coach', icon: MessageCircle, title: 'Your plant protein coach', sub: 'Ask what to eat, what to limit and how to hit your targets. It knows your goals and today.' },
   { id: 'library', icon: BookOpen, title: 'Every Gramwell recipe', sub: 'The full library of high-protein vegan meals, quick and special.' },
-  { id: 'meal', also: ['label', 'recipe', 'suggest'], icon: Camera, title: 'AI tools', sub: 'Meal photo estimates, label scanning and recipe import from any site.' },
+  { id: 'meal', also: ['label', 'recipe', 'suggest'], icon: Camera, title: 'AI tools', sub: 'Meal photo estimates, label scanning and recipe import from a link or photo.' },
 ]
 export const PERIOD: Record<string, string> = { P1M: 'month', P1Y: 'year', P1W: 'week', P3M: '3 months', P6M: '6 months' }
 
@@ -206,7 +206,7 @@ function AIConsent() {
           </div>
         </div>
         <ul className="small muted consent-list">
-          <li>the photo you take of a meal or nutrition label</li>
+          <li>the photo you take of a meal, nutrition label or recipe</li>
           <li>the recipe link or text you import</li>
           <li>for macro ideas and the coach: today's totals and log, your targets, foods you log often and your food preferences, plus your questions to the coach</li>
         </ul>

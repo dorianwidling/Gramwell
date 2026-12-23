@@ -1,23 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BookOpen, Link2, Plus, Sparkles, Trash2, ClipboardPaste, Scale } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, BookOpen, Camera, ImagePlus, Link2, Plus, Sparkles, Trash2, ClipboardPaste, Scale, X } from 'lucide-react'
 import { DetailLine, MacroLine, NumberInput, Sheet, useToast } from '../components/ui'
 import { FoodPicker } from '../components/FoodPicker'
 import { useFoods, useRecipes } from '../lib/hooks'
 import { getKV, remove, save, uid } from '../lib/db'
 import { fmtG, forGrams, rawWeight, recipePer100, recipeTotalWeight, scale, sumItems } from '../lib/nutrition'
-import { importFromText, importFromUrl, type ImportedRecipe } from '../lib/recipeImport'
+import { importFromPhotos, importFromText, importFromUrl, MAX_RECIPE_PHOTOS, type ImportedRecipe } from '../lib/recipeImport'
 import { takeLinkedRecipe } from '../lib/recipeLink'
-import { openPaywall, usePro } from '../lib/pro'
+import { ensureAI, openPaywall, usePro } from '../lib/pro'
 import { ProRequiredError } from '../lib/labelScan'
-import { PRO_NAME } from '../lib/brand'
+import { APP_NAME, PRO_NAME } from '../lib/brand'
 import { BUILTIN_FOODS } from '../lib/builtinFoods'
 import { RecipeLibrary } from '../components/RecipeLibrary'
 import type { Recipe, RecipeIngredient } from '../lib/types'
 
+type ImportMode = 'link' | 'paste' | 'photo'
+
 export function Recipes() {
   const recipes = useRecipes()
   const [editing, setEditing] = useState<{ recipe: Recipe; isNew?: boolean; method?: ImportedRecipe['method'] } | null>(null)
-  const [importing, setImporting] = useState<'link' | 'paste' | null>(null)
+  const [importing, setImporting] = useState<ImportMode | null>(null)
 
   // Opened from an "Open in Gramwell" link: show that recipe, not saved until they tap Save.
   useEffect(() => {
@@ -43,6 +45,9 @@ export function Recipes() {
         <button className="btn btn-soft" onClick={() => setImporting('paste')}>
           <ClipboardPaste /> Paste recipe
         </button>
+        <button className="btn btn-soft" onClick={() => setImporting('photo')}>
+          <Camera /> Photo of a recipe
+        </button>
         <button
           className="btn btn-ghost"
           onClick={() => setEditing({ isNew: true, recipe: { id: uid(), name: '', ingredients: [], updatedAt: 0 } })}
@@ -59,7 +64,7 @@ export function Recipes() {
           <div className="card empty">
             <BookOpen size={28} className="faint" />
             <div className="h3 mt-8" style={{ color: 'var(--ink)' }}>No recipes yet</div>
-            <div className="small mt-8">Import one from a link or paste it in. You'll check every ingredient in grams before it's saved.</div>
+            <div className="small mt-8">Import one from a link, paste it in or take a photo of it. You'll check every ingredient in grams before it's saved.</div>
           </div>
         )}
         {recipes && recipes.length > 0 && (
@@ -101,11 +106,12 @@ export function Recipes() {
   )
 }
 
-function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: 'link' | 'paste'; onClose: () => void; onImported: (r: Recipe, method: ImportedRecipe['method']) => void }) {
+function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: ImportMode; onClose: () => void; onImported: (r: Recipe, method: ImportedRecipe['method']) => void }) {
   const foods = useFoods()
   const [mode, setMode] = useState(initialMode)
   const [url, setUrl] = useState('')
   const [text, setText] = useState('')
+  const [photos, setPhotos] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [needsPro, setNeedsPro] = useState(false)
@@ -115,7 +121,8 @@ function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: 'link' 
     setBusy(true)
     setError(undefined)
     try {
-      const r = mode === 'link' ? await importFromUrl(url.trim(), allFoods) : await importFromText(text, allFoods)
+      const r =
+        mode === 'link' ? await importFromUrl(url.trim(), allFoods) : mode === 'photo' ? await importFromPhotos(photos, allFoods) : await importFromText(text, allFoods)
       const factor = (await getKV<number>('importScale')) ?? 1
       onImported(
         {
@@ -137,12 +144,19 @@ function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: 'link' 
     }
   }
 
+  const ready = mode === 'link' ? /^https?:\/\/\S+/.test(url.trim()) : mode === 'photo' ? photos.length > 0 : text.trim().length >= 10
+  const switchTo = (m: ImportMode) => {
+    setMode(m)
+    setError(undefined)
+    setNeedsPro(false)
+  }
+
   return (
     <Sheet
       title="Import a recipe"
       onClose={onClose}
       footer={
-        <button className="btn btn-primary btn-block" style={{ height: 50 }} disabled={busy || (mode === 'link' ? !/^https?:\/\/\S+/.test(url.trim()) : text.trim().length < 10)} onClick={run}>
+        <button className="btn btn-primary btn-block" style={{ height: 50 }} disabled={busy || !ready} onClick={run}>
           {busy ? (
             <>
               <span className="spinner" /> Reading the recipe…
@@ -157,14 +171,17 @@ function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: 'link' 
     >
       <div className="col gap-16">
         <div className="seg" style={{ alignSelf: 'flex-start' }}>
-          <button aria-pressed={mode === 'link'} onClick={() => setMode('link')}>Link</button>
-          <button aria-pressed={mode === 'paste'} onClick={() => setMode('paste')}>Paste text</button>
+          <button aria-pressed={mode === 'link'} disabled={busy} onClick={() => switchTo('link')}>Link</button>
+          <button aria-pressed={mode === 'paste'} disabled={busy} onClick={() => switchTo('paste')}>Paste text</button>
+          <button aria-pressed={mode === 'photo'} disabled={busy} onClick={() => switchTo('photo')}>Photo</button>
         </div>
         {mode === 'link' ? (
           <label className="field">
             <span>Recipe link</span>
             <input className="input" type="url" inputMode="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} autoFocus />
           </label>
+        ) : mode === 'photo' ? (
+          <RecipePhotos photos={photos} busy={busy} onChange={setPhotos} />
         ) : (
           <label className="field">
             <span>Recipe or ingredient list</span>
@@ -186,6 +203,61 @@ function ImportSheet({ mode: initialMode, onClose, onImported }: { mode: 'link' 
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Take or pick the photos of one recipe: a card's two sides, or a recipe that runs over the page. */
+function RecipePhotos({ photos, busy, onChange }: { photos: File[]; busy: boolean; onChange: (p: File[]) => void }) {
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const galleryRef = useRef<HTMLInputElement>(null)
+  const [previews, setPreviews] = useState<string[]>([])
+  useEffect(() => {
+    const urls = photos.map((p) => URL.createObjectURL(p))
+    setPreviews(urls)
+    return () => urls.forEach((u) => URL.revokeObjectURL(u))
+  }, [photos])
+
+  const add = (files: FileList | null) => files?.length && onChange([...photos, ...files].slice(0, MAX_RECIPE_PHOTOS))
+  // Ask for the AI consent before the camera opens, not after the photo is taken.
+  const open = async (input: HTMLInputElement | null) => (await ensureAI('recipe')) && input?.click()
+
+  return (
+    <div className="col gap-12">
+      {photos.length === 0 ? (
+        <div className="small muted">A handwritten card, a cookbook page or a screenshot all work. Get the whole ingredient list in frame, in good light.</div>
+      ) : (
+        <div className="row gap-12 wrap">
+          {previews.map((src, i) => (
+            <div key={src} style={{ position: 'relative' }}>
+              <img src={src} alt={`Recipe photo ${i + 1}`} className="meal-thumb" />
+              <button
+                className="icon-btn"
+                style={{ position: 'absolute', top: 4, right: 4, width: 32, height: 32, background: 'var(--surface)', color: 'var(--ink)' }}
+                aria-label={`Remove photo ${i + 1}`}
+                disabled={busy}
+                onClick={() => onChange(photos.filter((_, j) => j !== i))}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {photos.length < MAX_RECIPE_PHOTOS && (
+        <div className="row gap-8 wrap">
+          <button className="btn btn-soft" disabled={busy} onClick={() => void open(cameraRef.current)}>
+            <Camera /> {photos.length ? 'Add another page' : 'Take a photo'}
+          </button>
+          <button className="btn btn-ghost" disabled={busy} onClick={() => void open(galleryRef.current)}>
+            <ImagePlus /> Choose from gallery
+          </button>
+        </div>
+      )}
+      {/* Two inputs: Android opens the camera only with `capture`, and the gallery only without it. */}
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+      <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+      <div className="small faint">Your photo is sent to Claude (Anthropic) to be read. {APP_NAME} doesn't keep it.</div>
+    </div>
   )
 }
 
@@ -262,6 +334,7 @@ function RecipeEditor({ initial, isNew, method, onClose }: { initial: Recipe; is
             <div className="small muted">
               {method === 'structured' && 'Read from the recipe data on the page, then converted to grams.'}
               {method === 'ai' && 'Read by Claude and converted to grams. Check the amounts marked below.'}
+              {method === 'photo' && 'Read from your photo by Claude and converted to grams. Compare it with the original, especially the amounts marked below.'}
               {method === 'text' && `Matched on this device. Ingredients marked below need a food or amount.${pro ? '' : ' Pro reads recipes with AI for a closer match.'}`}
               {r.notes && <> {r.notes}</>}
             </div>

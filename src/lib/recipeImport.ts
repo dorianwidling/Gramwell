@@ -2,14 +2,14 @@ import type { Food, RecipeIngredient } from './types'
 import { bestMatch, parseIngredients } from './ingredients'
 import { getSupabase } from './sync'
 import { ensureAI, getProState, hasAIConsent } from './pro'
-import { ProRequiredError } from './labelScan'
+import { ProRequiredError, toJpegBase64 } from './labelScan'
 
 export interface ImportedRecipe {
   name: string
   servings?: number
   sourceUrl?: string
   ingredients: RecipeIngredient[]
-  method: 'structured' | 'ai' | 'text'
+  method: 'structured' | 'ai' | 'photo' | 'text'
 }
 
 /* ------------------------------------------------------------------ */
@@ -34,7 +34,7 @@ interface AiResult {
   name: string
   servings?: number | null
   sourceUrl?: string
-  method: 'structured' | 'ai'
+  method: 'structured' | 'ai' | 'photo'
   ingredients: AiIngredient[]
   error?: string
 }
@@ -67,7 +67,7 @@ function fromAi(r: AiResult, foods: Food[]): ImportedRecipe {
   return { name: r.name, servings: r.servings ?? undefined, sourceUrl: r.sourceUrl, ingredients, method: r.method }
 }
 
-async function callImportFunction(body: { url?: string; text?: string }, foods: Food[]): Promise<ImportedRecipe | undefined> {
+async function callImportFunction(body: { url: string } | { text: string } | { mode: 'recipe-photo'; images: string[]; mediaType: 'image/jpeg' }, foods: Food[]): Promise<ImportedRecipe | undefined> {
   const sb = await getSupabase()
   if (!sb) return undefined
   const { data: session } = await sb.auth.getSession()
@@ -120,6 +120,24 @@ export async function importFromUrl(url: string, foods: Food[]): Promise<Importe
   const viaCloud = await callImportFunction({ url }, foods)
   if (viaCloud) return viaCloud
   throw new Error('Importing from a link needs sync to be switched on (Settings). You can paste the ingredients instead.')
+}
+
+/** The server takes at most this many photos of one recipe (the sides of a card, or facing pages). */
+export const MAX_RECIPE_PHOTOS = 4
+
+/** Photos of a written or printed recipe, read by Claude. */
+export async function importFromPhotos(photos: File[], foods: Food[]): Promise<ImportedRecipe> {
+  if (!(await ensureAI('recipe'))) throw new Error('Reading a photo needs your OK to send it to Anthropic. You can paste the recipe instead.')
+  let images: string[]
+  try {
+    // Larger than label scans: handwriting needs the detail.
+    images = await Promise.all(photos.map((f) => toJpegBase64(f, 2000)))
+  } catch {
+    throw new Error("Couldn't open that photo. Try taking a new one, or a screenshot of it.")
+  }
+  const viaCloud = await callImportFunction({ mode: 'recipe-photo', images, mediaType: 'image/jpeg' }, foods)
+  if (viaCloud) return viaCloud
+  throw new Error('Reading a photo needs you to be signed in (Settings). You can paste the recipe instead.')
 }
 
 /** Pasted text: Claude for Pro, otherwise the on-device parser. */
