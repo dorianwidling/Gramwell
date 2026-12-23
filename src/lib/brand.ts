@@ -21,3 +21,6 @@ export const GOOGLE_WEB_CLIENT_ID: string = brand.googleWebClientId
 export const OURA_ENABLED: boolean = !!brand.ouraEnabled
 /** Shown in Settings → Help & feedback when set. */
 export const SUPPORT_EMAIL: string = brand.supportEmail
+/** Who runs the app and their mailing address. Shown under the email opt-in, where Canada's anti-spam law wants both. */
+export const COMPANY: string = brand.company
+export const COMPANY_ADDRESS: string = brand.companyLocation

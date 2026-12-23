@@ -9,7 +9,7 @@ import { saveWeighIn } from '../lib/energy'
 import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
 import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
-import { EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
+import { EMAIL_OPT_IN_SENDER, EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
 import { getAttribution, track } from '../lib/analytics'
 import {
   buildPlan,
@@ -554,6 +554,7 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
               <a href={`${PRIVACY_URL}#email`} target="_blank" rel="noreferrer">
                 Details
               </a>
+              <span className="tiny faint" style={{ display: 'block', marginTop: 4 }}>{EMAIL_OPT_IN_SENDER}</span>
             </span>
           </label>
         )}
