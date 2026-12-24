@@ -7,7 +7,10 @@ import { MealPhoto } from './MealPhoto'
 import { BUILTIN_FOODS } from '../lib/builtinFoods'
 import { matchScore } from '../lib/ingredients'
 import { lookupBarcode, searchProducts } from '../lib/openFoodFacts'
-import { recipeAsFood, rememberFood, useFoods, useRecipes } from '../lib/hooks'
+import { recipeAsFood, rememberFood, useDiet, useFoods, useRecipes } from '../lib/hooks'
+import { useFeed } from '../lib/recipeFeed'
+import { feedFor } from '../lib/recipeSearch'
+import { LIBRARY } from '../lib/veganRecipes'
 import { db, getKV, setKV } from '../lib/db'
 import { fmtG, forGrams } from '../lib/nutrition'
 import { MEAL_LABEL, MEAL_SLOTS, type Food, type LogItem, type MealSlot } from '../lib/types'
@@ -41,6 +44,8 @@ export function FoodPicker({ title, mode, meal: initialMeal = 'snacks', allowRec
   const toast = useToast()
   const foods = useFoods()
   const recipes = useRecipes()
+  const feed = useFeed()
+  const diet = useDiet()
   const [q, setQ] = useState(initialQuery)
   const [view, setView] = useState<'search' | 'scan' | 'amount'>(startScanning ? 'scan' : 'search')
   const [selected, setSelected] = useState<PickFood>()
@@ -59,8 +64,11 @@ export function FoodPicker({ title, mode, meal: initialMeal = 'snacks', allowRec
     const mine = new Map(foods.map((f) => [f.id, f]))
     const all: PickFood[] = [...foods, ...BUILTIN_FOODS.filter((b) => !mine.has(b.id))]
     if (allowRecipes && recipes) all.push(...recipes.map(recipeAsFood))
+    if (allowRecipes)
+      for (const r of [...feedFor(feed, diet), ...LIBRARY])
+        all.push({ id: r.id, name: r.name, per100: r.per100, portions: [{ label: '1 serving', grams: r.servingGrams }], source: 'builtin', updatedAt: 0, isRecipe: true })
     return all
-  }, [foods, recipes, allowRecipes])
+  }, [foods, recipes, allowRecipes, feed, diet])
 
   const results = useMemo(() => {
     const query = q.trim().toLowerCase()
@@ -196,7 +204,7 @@ export function FoodPicker({ title, mode, meal: initialMeal = 'snacks', allowRec
             )}
             {results.length > 0 && (
               <div className="col gap-8">
-                <div className="eyebrow">{q ? 'Your foods and ingredients' : 'Recent'}</div>
+                <div className="eyebrow">{q ? allowRecipes ? 'Foods and recipes' : 'Your foods and ingredients' : 'Recent'}</div>
                 <div className="list">
                   {results.map((f) => (
                     <FoodRow key={f.id} f={f} onClick={() => choose(f)} />

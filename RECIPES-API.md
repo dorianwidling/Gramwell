@@ -6,6 +6,11 @@ serving, Google "Recipe" rich-result data, and Google Play buttons that go throu
 each recipe brings. iPhone visitors are offered the web app instead of Google Play. New and changed recipes are live
 within about a minute; no deploy needed.
 
+**In the app too:** the same published recipes appear in the Gramwell app for subscribers, under Recipes → Latest
+recipes, in search and in "Close the gap". The app checks when it opens, when it comes back to the front and when the
+Recipes tab opens, so there's no app update or Play review per recipe. Set a recipe to `draft` or delete it and it
+leaves the app the same way. Recipes marked `vegetarian` show only to people who chose Vegetarian.
+
 There are three ways to publish, all using the same API:
 
 1. **Ask Claude** in the Gramwell project: "Publish a recipe for high-protein chickpea curry". Claude writes it and
@@ -53,10 +58,10 @@ To switch it off, set `RECIPES_API_KEYS` to `off` and run Deploy Supabase again.
 | `prepMinutes`, `cookMinutes` | no | Whole minutes. |
 | `tips` | no | List of strings. |
 | `tags` | no | List of short words, used for Google keywords. |
-| `image` | no | `https://` link to a JPEG, PNG or WebP. Portrait 4:5 looks best. |
+| `image` | no | `https://` link to a JPEG, PNG or WebP. Portrait 4:5 looks best. Website only: the app shows photos from Gramwell's own storage, so prefer `imageBase64`. |
 | `imageBase64` | no | Or send the picture itself: base64 or a `data:image/jpeg;base64,...` URL, up to 8 MB (about 1600 px wide is plenty). Stored in Supabase. |
 | `imageAlt` | no | Describes the photo for screen readers. |
-| `reelUrl` | no | `https://` link to the Instagram Reel. Shows a "Watch the reel" button. |
+| `reelUrl` | no | `https://` link to the Instagram Reel. Shows a "Watch the reel" button (in the app, only for instagram.com links). |
 | `reel` | no | A short name for the Reel, e.g. `"tofu-curry"`. Also creates the Reel's two DM short links (below) and returns them as `reelLinks`. |
 
 Without a picture, the page draws a protein ring with the protein number, so a recipe can go out before it has a photo.
@@ -123,6 +128,10 @@ link through to Google Play, so the install counts for the Reel.
 ## How it's built
 
 - Table `public.site_recipes` and public bucket `recipe-images` (migration `20261221120000_site_recipes.sql`).
+- The app reads published rows with the public key (`src/lib/recipeFeed.ts`) and keeps a copy for offline use. It treats
+  them as data only: every field is type-checked and cut to size, shown as plain text, photos load only from the
+  `recipe-images` bucket, links only go to instagram.com, and no account details are sent with the request.
+- Only a holder of a `RECIPES_API_KEYS` key can publish. If a key may have leaked, swap it (above).
 - Edge Function `supabase/functions/recipes` (checks and saves; rules in `validate.ts`, tested by `npm test`).
 - The number check is `src/lib/recipeCheck.ts`. The function uses copies of it and the food list in
   `supabase/functions/_shared`; after changing one, copy it over (`npm test` fails if they differ).

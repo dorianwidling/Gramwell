@@ -7,6 +7,7 @@ import { save, uid } from '../lib/db'
 import { currentMeal, fmtG } from '../lib/nutrition'
 import { aminoDay, closeTheGap, LIMITING_TIP, type GapOption } from '../lib/plant'
 import { LIBRARY, libraryById } from '../lib/veganRecipes'
+import { useFeed } from '../lib/recipeFeed'
 import { ensureAI, requirePro, usePro } from '../lib/pro'
 import { MEAL_LABEL, type Goals, type LogEntry, type Macros } from '../lib/types'
 
@@ -14,14 +15,15 @@ import { MEAL_LABEL, type Goals, type LogEntry, type Macros } from '../lib/types
 export function ProteinCard({ logs, total, goals, date, isToday }: { logs: LogEntry[]; total: Macros; goals: Goals; date: string; isToday: boolean }) {
   const { pro } = usePro()
   const recipes = useRecipes()
+  const feed = useFeed()
   const [open, setOpen] = useState(false)
   const [coach, setCoach] = useState(false)
   const gap = Math.round(goals.protein - total.protein)
   const protein = useCountUp(total.protein)
   const shownGap = Math.round(goals.protein - protein)
   const amino = useMemo(
-    () => aminoDay(logs, (id) => recipes?.find((r) => r.id === id), (id) => libraryById(id)?.amino ?? null),
-    [logs, recipes],
+    () => aminoDay(logs, (id) => recipes?.find((r) => r.id === id), (id) => (libraryById(id) ?? feed.find((r) => r.id === id))?.amino ?? null),
+    [logs, recipes, feed],
   )
   const pct = Math.min(100, (protein / Math.max(1, goals.protein)) * 100)
 
@@ -83,10 +85,11 @@ function GapSheet({ gap, kcalLeft, date, onClose }: { gap: number; kcalLeft: num
   const toast = useToast()
   const foods = useFoods()
   const diet = useDiet()
+  const feed = useFeed()
   const meal = currentMeal()
   const options = useMemo(
-    () => closeTheGap({ gap, kcalLeft, foods, library: LIBRARY.map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100, plantBased: r.plantBased })), diet }),
-    [gap, kcalLeft, foods, diet],
+    () => closeTheGap({ gap, kcalLeft, foods, library: [...feed, ...LIBRARY].map((r) => ({ id: r.id, name: r.name, servingGrams: r.servingGrams, per100: r.per100, plantBased: r.plantBased, ingredients: r.ingredients.map((i) => i.name) })), diet }),
+    [gap, kcalLeft, foods, diet, feed],
   )
 
   async function log(o: GapOption) {

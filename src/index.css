@@ -298,6 +298,20 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .recipe-card .emoji { font-size: 26px; line-height: 1; }
 .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .protein-tag { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--protein); background: color-mix(in srgb, var(--protein) 12%, transparent); padding: 2px 8px; border-radius: 999px; }
+.find-thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface-2); font-size: 24px; }
+.find-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.find-thumb b { font-size: 14px; color: var(--protein); }
+.find-sort { height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--surface-2); font-size: 13.5px; font-weight: 580; }
+.find-clear { padding: 8px 10px; color: var(--accent); font-weight: 620; }
+.feed-card { cursor: pointer; }
+.feed-card, .feed-text { overflow-wrap: anywhere; min-width: 0; }
+.feed-cover { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--protein) 12%, var(--surface-2)); display: grid; place-items: center; }
+.feed-cover.big { aspect-ratio: 16 / 9; }
+.feed-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.feed-num { color: var(--protein); text-align: center; line-height: 1.1; }
+.feed-num b { display: block; font-family: var(--display); font-size: 32px; font-weight: 560; }
+.feed-num span { font-size: 12px; font-weight: 650; }
+.feed-chip { position: absolute; left: 8px; bottom: 8px; font-size: 12px; font-weight: 700; color: var(--protein); background: var(--surface); padding: 2px 8px; border-radius: 999px; }
 .recipe-card .lock { position: absolute; top: 12px; right: 12px; color: var(--ink-3); }
 .coach-note { padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink-2); line-height: 1.45; }
 .coach-msg { padding: 10px 14px; border-radius: 16px; max-width: 88%; white-space: pre-wrap; line-height: 1.5; }
