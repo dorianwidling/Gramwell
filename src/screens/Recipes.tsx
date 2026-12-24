@@ -11,6 +11,8 @@ import { ensureAI, openPaywall, usePro } from '../lib/pro'
 import { ProRequiredError } from '../lib/labelScan'
 import { APP_NAME, PRO_NAME } from '../lib/brand'
 import { BUILTIN_FOODS } from '../lib/builtinFoods'
+import { RecipeFeed } from '../components/RecipeFeed'
+import { RecipeFinder } from '../components/RecipeFinder'
 import { RecipeLibrary } from '../components/RecipeLibrary'
 import type { Recipe, RecipeIngredient } from '../lib/types'
 
@@ -38,58 +40,62 @@ export function Recipes() {
         <h1 className="h1">Recipes</h1>
       </div>
 
-      <div className="row gap-8 wrap">
-        <button className="btn btn-primary" onClick={() => setImporting('link')}>
-          <Link2 /> Import from link
-        </button>
-        <button className="btn btn-soft" onClick={() => setImporting('paste')}>
-          <ClipboardPaste /> Paste recipe
-        </button>
-        <button className="btn btn-soft" onClick={() => setImporting('photo')}>
-          <Camera /> Photo of a recipe
-        </button>
-        <button
-          className="btn btn-ghost"
-          onClick={() => setEditing({ isNew: true, recipe: { id: uid(), name: '', ingredients: [], updatedAt: 0 } })}
-        >
-          <Plus /> Blank
-        </button>
-      </div>
+      <RecipeFinder onOpenMine={(recipe) => setEditing({ recipe })}>
+        <div className="row gap-8 wrap">
+          <button className="btn btn-primary" onClick={() => setImporting('link')}>
+            <Link2 /> Import from link
+          </button>
+          <button className="btn btn-soft" onClick={() => setImporting('paste')}>
+            <ClipboardPaste /> Paste recipe
+          </button>
+          <button className="btn btn-soft" onClick={() => setImporting('photo')}>
+            <Camera /> Photo of a recipe
+          </button>
+          <button
+            className="btn btn-ghost"
+            onClick={() => setEditing({ isNew: true, recipe: { id: uid(), name: '', ingredients: [], updatedAt: 0 } })}
+          >
+            <Plus /> Blank
+          </button>
+        </div>
 
-      <RecipeLibrary />
+        <RecipeFeed />
 
-      <div className="mt-32">
-        <div className="h2" style={{ marginBottom: 12 }}>Your recipes</div>
-        {recipes && recipes.length === 0 && (
-          <div className="card empty">
-            <BookOpen size={28} className="faint" />
-            <div className="h3 mt-8" style={{ color: 'var(--ink)' }}>No recipes yet</div>
-            <div className="small mt-8">Import one from a link, paste it in or take a photo of it. You'll check every ingredient in grams before it's saved.</div>
-          </div>
-        )}
-        {recipes && recipes.length > 0 && (
-          <div className="list">
-            {recipes.map((r) => {
-              const per100 = recipePer100(r)
-              const total = recipeTotalWeight(r)
-              return (
-                <button key={r.id} className="list-item" onClick={() => setEditing({ recipe: r })}>
-                  <div className="grow">
-                    <div className="ellipsis" style={{ fontWeight: 580 }}>{r.name}</div>
-                    <div className="small faint">
-                      {r.ingredients.length} ingredients · {fmtG(total)} g {r.cookedWeight ? 'cooked' : 'total'}
+        <RecipeLibrary />
+
+        <div className="mt-32">
+          <div className="h2" style={{ marginBottom: 12 }}>Your recipes</div>
+          {recipes && recipes.length === 0 && (
+            <div className="card empty">
+              <BookOpen size={28} className="faint" />
+              <div className="h3 mt-8" style={{ color: 'var(--ink)' }}>No recipes yet</div>
+              <div className="small mt-8">Import one from a link, paste it in or take a photo of it. You'll check every ingredient in grams before it's saved.</div>
+            </div>
+          )}
+          {recipes && recipes.length > 0 && (
+            <div className="list">
+              {recipes.map((r) => {
+                const per100 = recipePer100(r)
+                const total = recipeTotalWeight(r)
+                return (
+                  <button key={r.id} className="list-item" onClick={() => setEditing({ recipe: r })}>
+                    <div className="grow">
+                      <div className="ellipsis" style={{ fontWeight: 580 }}>{r.name}</div>
+                      <div className="small faint">
+                        {r.ingredients.length} ingredients · {fmtG(total)} g {r.cookedWeight ? 'cooked' : 'total'}
+                      </div>
                     </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className="num" style={{ fontWeight: 600 }}>{Math.round(per100.kcal)}</div>
-                    <div className="small faint">kcal/100 g</div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="num" style={{ fontWeight: 600 }}>{Math.round(per100.kcal)}</div>
+                      <div className="small faint">kcal/100 g</div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </RecipeFinder>
 
       {importing && (
         <ImportSheet

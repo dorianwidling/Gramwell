@@ -10,6 +10,7 @@ import { Trends } from './screens/Trends'
 import { startSync } from './lib/sync'
 import { setKV } from './lib/db'
 import { stashLinkedRecipe } from './lib/recipeLink'
+import { refreshFeed } from './lib/recipeFeed'
 import { backfillDetailNutrients } from './lib/backfill'
 import { APP_NAME } from './lib/brand'
 import { refreshPro, startPro, usePro } from './lib/pro'
@@ -87,6 +88,7 @@ function Main() {
     const on = () => setTab(readHash())
     window.addEventListener('hashchange', on)
     void backfillDetailNutrients()
+    void refreshFeed()
     return () => window.removeEventListener('hashchange', on)
   }, [])
   const go = (id: TabId) => {

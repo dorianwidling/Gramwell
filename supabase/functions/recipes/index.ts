@@ -88,6 +88,8 @@ async function publish(body: Record<string, unknown>): Promise<Response> {
   }
 
   const now = new Date().toISOString()
+  if (row.image_url && !row.image_url.startsWith(admin.storage.from(BUCKET).getPublicUrl('').data.publicUrl))
+    out.warnings.push('The photo is on another website, so it shows on gramwell.app but not in the app. Send the picture itself as imageBase64 to show it in both.')
   const { error } = await admin.from('site_recipes').upsert({
     ...row,
     link,

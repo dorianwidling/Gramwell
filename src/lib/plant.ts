@@ -182,6 +182,19 @@ export function fitsDiet(name: string, diet?: Diet, plantBased?: boolean): boole
   return true
 }
 
+// Ingredient lists are written freely ("whole wheat spaghetti", "tamari"), so these cast a wider net than the ones above.
+// Leaving out a recipe that would have been fine is better than suggesting one that isn't.
+const GLUTEN_IN = /seitan|gluten|wheat|bread|toast|pasta|spaghetti|penne|noodle|ramen|udon|orzo|bagel|bun\b|buns\b|pita|naan|tortilla|wrap|flour|bulgur|couscous|barley|\brye\b|\boats?\b|granola|muesli|panko|crumb|cracker|soy sauce|beer|\bmiso\b/i
+const NUTS_IN = /almond|walnut|cashew|peanut|pecan|hazelnut|pistachio|macadamia|brazil|\bnuts?\b|praline|marzipan|satay/i
+const SOY_IN = /tofu|tempeh|soy|edamame|\btvp\b|textured vegetable|miso|tamari/i
+
+/** Whether every ingredient is all right for the allergies and intolerances set in Settings. */
+export function ingredientsFit(names: string[], diet?: Diet): boolean {
+  const tags = diet?.tags ?? []
+  const has = (re: RegExp) => names.some((n) => re.test(n))
+  return !(tags.includes('Gluten-free') && has(GLUTEN_IN)) && !(tags.includes('Nut allergy') && has(NUTS_IN)) && !(tags.includes('Soy-free') && has(SOY_IN))
+}
+
 /* ---------- Protein gap closer ---------- */
 
 export interface GapOption {
@@ -222,7 +235,7 @@ export function closeTheGap(opts: {
   gap: number
   kcalLeft: number
   foods: Food[]
-  library: { id: string; name: string; servingGrams: number; per100: Macros; plantBased?: boolean }[]
+  library: { id: string; name: string; servingGrams: number; per100: Macros; plantBased?: boolean; ingredients?: string[] }[]
   diet?: Diet
 }): GapOption[] {
   const { gap, kcalLeft, foods, library, diet } = opts
@@ -254,7 +267,8 @@ export function closeTheGap(opts: {
     })
   }
   for (const r of library) {
-    if (!fitsDiet(r.name, diet, r.plantBased)) continue
+    if (!fitsDiet(r.name, diet, r.plantBased) || !ingredientsFit(r.ingredients ?? [], diet)) continue
+    if (r.plantBased === false && diet?.tags.includes('Dairy-free')) continue
     const protein = (r.per100.protein * r.servingGrams) / 100
     const kcal = (r.per100.kcal * r.servingGrams) / 100
     if (protein < 10) continue

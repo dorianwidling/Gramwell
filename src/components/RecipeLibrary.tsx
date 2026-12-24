@@ -1,17 +1,12 @@
 import { useState } from 'react'
 import { Clock, Lock, Plus, BookmarkPlus } from 'lucide-react'
+import { logServing } from './RecipeFeed'
 import { MacroLine, Sheet, useToast } from './ui'
 import { save, uid } from '../lib/db'
-import { currentMeal, fmtG, todayISO } from '../lib/nutrition'
+import { fmtG } from '../lib/nutrition'
 import { LIBRARY, type LibraryRecipe } from '../lib/veganRecipes'
 import { requirePro, usePro } from '../lib/pro'
 import { MEAL_LABEL } from '../lib/types'
-
-async function logServing(r: LibraryRecipe) {
-  const meal = currentMeal()
-  await save('logs', { id: uid(), date: todayISO(), meal, refKind: 'recipe', refId: r.id, name: r.name, grams: r.servingGrams, per100: r.per100, createdAt: Date.now(), updatedAt: 0 })
-  return meal
-}
 
 /** Gramwell's own vegan recipes: quick ones and nicer meals, each one tap to log. */
 export function RecipeLibrary() {
@@ -75,7 +70,7 @@ export function RecipeLibrary() {
   )
 }
 
-function RecipeDetail({ r, onClose }: { r: LibraryRecipe; onClose: () => void }) {
+export function RecipeDetail({ r, onClose }: { r: LibraryRecipe; onClose: () => void }) {
   const toast = useToast()
   return (
     <Sheet
