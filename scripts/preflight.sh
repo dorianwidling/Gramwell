@@ -146,9 +146,10 @@ if [ -n "$APP" ]; then
   if [ "$c" = 200 ] && grep -q '<title>Gramwell' /tmp/body; then
     pass "$APP serves Gramwell"
     if has SUPABASE_PROJECT_REF; then
-      # The entry script and the chunks it loads; the Supabase URL is baked into one of them at build time.
+      # The app is at /app; the homepage is the marketing site and never talks to Supabase.
+      # Read the app's entry scripts and the chunks they load; the Supabase URL is baked into one of them at build time.
       # Follow redirects (-L): gramwell.app may redirect to its canonical host.
-      entry=$(grep -o 'assets/[^"]*\.js' /tmp/body | sort -u)
+      entry=$(curl -sL -m 30 "$APP/app" | grep -o 'assets/[^"]*\.js' | sort -u)
       js=""
       for j in $entry; do js+=$(curl -sL -m 30 "$APP/$j"); done
       for j in $(printf '%s' "$js" | grep -o 'assets/[A-Za-z0-9_.-]*\.js' | sort -u); do js+=$(curl -sL -m 30 "$APP/$j"); done
