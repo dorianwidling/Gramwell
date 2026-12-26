@@ -40,8 +40,12 @@ export function periodMonths(e: RCEvent): number {
   return 1
 }
 
-/** Share of the price kept after the store's fee and tax, 0 to 1. Google Play's subscription fee is 15%. */
+/** Share of the price kept after the store's fee and tax, 0 to 1. Google Play's subscription fee is 15%; cards on the web cost Stripe's 2.9% + 30 cents. */
 function takehome(e: RCEvent): number {
+  if (e.store === 'RC_BILLING' && e.price) {
+    const tax = typeof e.tax_percentage === 'number' ? (e.tax_percentage > 1 ? e.tax_percentage / 100 : e.tax_percentage) : 0
+    return Math.max(0, 1 - 0.029 - 0.3 / Math.abs(e.price) - tax)
+  }
   const frac = (x: number | null | undefined) => (typeof x === 'number' ? (x > 1 ? x / 100 : x) : null)
   const t = frac(e.takehome_percentage)
   if (t !== null) return t

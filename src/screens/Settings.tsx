@@ -8,7 +8,8 @@ import type { Goals } from '../lib/types'
 import { macrosFromCalories } from '../lib/plan'
 import { Household } from '../components/Household'
 import { APP_NAME, PRO_NAME, SUPPORT_EMAIL, isNativeApp, publicOrigin } from '../lib/brand'
-import { hasAIConsent, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
+import { webBillingAvailable } from '../lib/webBilling'
+import { hasAIConsent, loadManageUrl, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
 import { track } from '../lib/analytics'
 import { CancelSurvey, useSubscriberState } from '../components/CancelSurvey'
 import { FeedbackSheet } from '../components/FeedbackSheet'
@@ -330,7 +331,7 @@ function ProCard() {
           </button>
         ) : (
           pro.source === 'store' &&
-          isNativeApp() && (
+          (isNativeApp() || webBillingAvailable()) && (
             <ManageButton />
           )
         )}
@@ -375,7 +376,7 @@ function DeleteAccount() {
   return (
     <div className="card flat col gap-8">
       <div className="small">
-        This permanently deletes your account and your synced logs, targets, presets and weigh-ins. Foods and recipes you shared with a household stay with the household. A Google Play subscription isn't cancelled automatically, so cancel it in Google Play first.
+        This permanently deletes your account and your synced logs, targets, presets and weigh-ins. Foods and recipes you shared with a household stay with the household. Your subscription isn't cancelled automatically, so cancel it first (Manage, under {PRO_NAME}).
       </div>
       {msg && <div className="small" style={{ color: 'var(--danger)' }}>{msg}</div>}
       <div className="row gap-8">
@@ -407,11 +408,13 @@ function DeleteAccount() {
   )
 }
 
-/** Manage subscription: opens Google Play. Asks why first when they might be cancelling (answers go to the dashboard). */
+/** Manage subscription: opens Google Play, or the billing page for cards. Asks why first when they might be cancelling (answers go to the dashboard). */
 function ManageButton() {
   const [survey, setSurvey] = useState(false)
   const sub = useSubscriberState()
-  // Already cancelled: just Google Play (to resubscribe or check the date).
+  usePro() // re-renders once the link is known
+  useEffect(() => void loadManageUrl(), [])
+  // Already cancelled: just the store (to resubscribe or check the date).
   if (sub?.status === 'cancelled' || sub?.status === 'expired')
     return (
       <a className="btn btn-soft btn-sm" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" onClick={() => track('manage_subscription')}>

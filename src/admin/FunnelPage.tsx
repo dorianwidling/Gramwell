@@ -27,7 +27,7 @@ export function FunnelPage({ r }: { r: Report }) {
           <Funnel steps={r.funnel} />
           <div className="a-note">
             Without a short link (typed in, shared, store search): {fmt.full(r.direct.visitors)} visitors and {fmt.full(r.direct.signups)} sign-ups. Trials and
-            payments come from Google Play, so they're counted per account.
+            payments come from the store, so they're counted per account.
             {r.ignored && ` Left out: ${fmt.full(r.ignored.accounts)} of our own accounts and ${fmt.full(r.ignored.clicks)} link taps by preview bots.`}
           </div>
         </Card>

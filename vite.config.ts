@@ -13,6 +13,7 @@ const brand = JSON.parse(readFileSync(new URL('./brand.config.json', import.meta
   company?: string
   companyLocation?: string
   playLive?: boolean
+  revenueCatWebKey: string
   displayPrices: { currency: string; monthly: number; annual: number; trialDays: number }
 }
 const money = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: brand.displayPrices.currency }).format(n)
@@ -23,7 +24,13 @@ const prices = brand.displayPrices
 // app.html as its index.html (scripts/native-entry.mjs), so the website never appears inside it.
 
 export default defineConfig({
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    // Card checkout on the web. Only Vercel's production build gets the live key. Previews and local builds use
+    // VITE_REVENUECAT_WEB_SANDBOX_KEY (test cards only); without it they have no checkout. This repository is
+    // public, so the sandbox key stays out of it: anyone holding it could unlock Pro with a test card.
+    __RC_WEB_KEY__: JSON.stringify(process.env.VERCEL_ENV === 'production' ? brand.revenueCatWebKey : (process.env.VITE_REVENUECAT_WEB_SANDBOX_KEY ?? '')),
+  },
   build: {
     rollupOptions: {
       input: { main: 'index.html', app: 'app.html', privacy: 'privacy.html', terms: 'terms.html', 'delete-account': 'delete-account.html', admin: 'admin.html' },
@@ -80,6 +87,7 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['**/Purchases*.js'], // the checkout: big, and useless offline
         navigateFallback: '/app.html',
         // Short links, the admin dashboard, server functions and the website's own pages must reach
         // the network (or their own cached page), never the app shell.
