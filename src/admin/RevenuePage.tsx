@@ -12,11 +12,11 @@ export function RevenuePage({ r }: { r: Report }) {
   const pipeline = (t2p ?? 0) * k.activeTrials * (arps ?? DISPLAY_PRICES.annual / 12)
   return (
     <>
-      <PageHead title="Revenue" sub="From Google Play through RevenueCat, in US dollars. Test purchases are left out unless you tick them in the filters." />
+      <PageHead title="Revenue" sub="From Google Play and card payments on the web, through RevenueCat, in US dollars. Test purchases are left out unless you tick them in the filters." />
       <div className="a-stats hero-row">
         <Stat hero label="MRR" value={fmt.usd(k.mrr)} now={k.mrr} before={k.mrrAtStart} sub={`ARR ${fmt.usd(k.mrr * 12)}`} spark={r.series.map((s) => s.mrr)} />
         <Stat hero label="Revenue" value={fmt.usd(k.revenue)} now={k.revenue} before={p.revenue} sub="charged in this period" />
-        <Stat hero label="Your proceeds" value={fmt.usd(k.proceeds)} now={k.proceeds} before={p.proceeds} sub="after Google's fee and refunds" />
+        <Stat hero label="Your proceeds" value={fmt.usd(k.proceeds)} now={k.proceeds} before={p.proceeds} sub="after fees and refunds" />
         <Stat hero label="Refunds" value={fmt.usd(k.refunds)} now={k.refunds} before={p.refunds} upIsGood={false} sub={k.revenue ? `${fmt.pct(ratio(k.refunds, k.revenue))} of revenue` : undefined} />
       </div>
       <div className="a-stats">

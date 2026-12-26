@@ -8,8 +8,8 @@ import { CANCEL_REASONS } from '../lib/cancelReasons'
 import { APP_NAME, DISPLAY_PRICES } from '../lib/brand'
 
 /*
- * Why people cancel. Google Play handles the cancellation itself, so we ask at three moments:
- * - 'manage': they tap Manage subscription in Settings (asked first, then on to Google Play),
+ * Why people cancel. The store (Google Play, or RevenueCat's billing page for cards) handles the cancellation itself, so we ask at three moments:
+ * - 'manage': they tap Manage subscription in Settings (asked first, then on to the store),
  * - 'cancelled': the first time they open the app after cancelling (still has access until the period ends),
  * - 'lapsed': from the paywall, once the subscription has ended.
  * Answers show up in the Churn tab of the admin dashboard.
@@ -53,6 +53,7 @@ export function CancelSurvey({ source, onClose }: { source: Source; onClose: () 
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string>()
   const sub = useSubscriberState()
+  const pro = usePro()
   // Shuffle once (keeping "Something else" last), so the order doesn't bias the answers.
   const [reasons] = useState(() => {
     const list = CANCEL_REASONS.filter((r) => r.id !== 'other').sort(() => Math.random() - 0.5)
@@ -99,7 +100,7 @@ export function CancelSurvey({ source, onClose }: { source: Source; onClose: () 
       footer={
         <div className="col gap-8" style={{ width: '100%' }}>
           <button className="btn btn-accent btn-block" disabled={busy || !reason} onClick={() => void submit(false)}>
-            {busy ? <span className="spinner" /> : source === 'manage' ? 'Continue to Google Play' : 'Send'}
+            {busy ? <span className="spinner" /> : source === 'manage' ? pro.web ? 'Continue' : 'Continue to Google Play' : 'Send'}
           </button>
           {source === 'manage' && (
             <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void submit(true)}>
@@ -123,7 +124,7 @@ export function CancelSurvey({ source, onClose }: { source: Source; onClose: () 
           </button>
         ))}
       </div>
-      {reason === 'too-expensive' && monthly && source !== 'lapsed' && (
+      {reason === 'too-expensive' && monthly && !pro.web && source !== 'lapsed' && (
         <div className="card mt-16 small" style={{ background: 'var(--accent-soft)', boxShadow: 'none' }}>
           The yearly plan works out to ${yearlyPerMonth} a month. You can switch in Google Play → Subscriptions instead of cancelling.
         </div>

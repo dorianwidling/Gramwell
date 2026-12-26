@@ -1,13 +1,14 @@
 // Free vs Pro.
 // - In the Android app, purchases go through Google Play via RevenueCat, keyed to your Supabase user id.
 // - The server is the real gate: the AI function checks your subscription before every call.
-// - On the web, Pro bought in the app works too, because it's tied to the same account.
+// - On the web, cards go through RevenueCat Billing (webBilling.ts). Either way Pro is tied to the account and works in both.
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { Purchases, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor'
 import { getSupabase } from './sync'
 import { getKV, setKV } from './db'
 import brand from '../../brand.config.json'
+import { webBillingAvailable, webCheckout, webCustomer, webPlans, type WebPlan } from './webBilling'
 
 export const ENTITLEMENT = 'pro'
 const RC_KEY: string = import.meta.env.VITE_REVENUECAT_ANDROID_KEY ?? ''
@@ -20,7 +21,9 @@ export interface ProState {
   source?: 'store' | 'comp'
   /** ISO date when the current period ends, if it ends */
   expires?: string | null
-  /** Google Play's own page for managing the subscription */
+  /** Bought with a card on the website (product ids start with web_) rather than in Google Play */
+  web?: boolean
+  /** The store's own page for managing the subscription */
   manageUrl?: string | null
 }
 
@@ -29,7 +32,7 @@ const listeners = new Set<(s: ProState) => void>()
 function set(s: Partial<ProState>) {
   state = { ...state, ...s }
   listeners.forEach((fn) => fn(state))
-  if (!state.loading) void setKV('proCache', { pro: state.pro, source: state.source, expires: state.expires })
+  if (!state.loading) void setKV('proCache', { pro: state.pro, source: state.source, expires: state.expires, web: state.web })
 }
 export const getProState = () => state
 
@@ -44,6 +47,8 @@ export function usePro(): ProState {
 }
 
 /* ---------- Store (RevenueCat) ---------- */
+
+const isWebProduct = (id?: string | null) => !!id?.startsWith('web_')
 
 export const purchasesAvailable = () => Capacitor.isNativePlatform() && !!RC_KEY
 let rcUser: string | null = null
@@ -71,7 +76,7 @@ function storeEntitlement(info: CustomerInfo) {
 
 function applyStore(info: CustomerInfo) {
   const ent = storeEntitlement(info)
-  if (ent) set({ pro: true, source: state.source === 'comp' ? 'comp' : 'store', expires: ent.expirationDate, manageUrl: info.managementURL })
+  if (ent) set({ pro: true, source: state.source === 'comp' ? 'comp' : 'store', expires: ent.expirationDate, web: isWebProduct(ent.productIdentifier), manageUrl: info.managementURL })
   else if (state.source === 'store') void refreshPro()
 }
 
@@ -108,7 +113,51 @@ export async function restore(): Promise<boolean> {
   return !!storeEntitlement(r.customerInfo) || state.pro
 }
 
-export const manageSubscriptionUrl = () => state.manageUrl || `https://play.google.com/store/account/subscriptions?package=${brand.appId}`
+export const manageSubscriptionUrl = () =>
+  state.manageUrl || (state.web ? `mailto:${brand.supportEmail}?subject=Manage%20my%20subscription` : `https://play.google.com/store/account/subscriptions?package=${brand.appId}`)
+
+/* ---------- Card checkout on the web ---------- */
+
+async function webUser(): Promise<{ id: string; email?: string } | null> {
+  if (!webBillingAvailable()) return null
+  const sb = await getSupabase()
+  const user = sb ? (await sb.auth.getSession()).data.session?.user : undefined
+  return user ? { id: user.id, email: user.email } : null
+}
+
+type WebInfo = Awaited<ReturnType<typeof webCustomer>>
+function applyWeb(info: WebInfo): boolean {
+  const ent = info.entitlements.active[ENTITLEMENT]
+  if (!ent) return false
+  set({ pro: true, source: state.source === 'comp' ? 'comp' : 'store', expires: ent.expirationDate?.toISOString() ?? null, web: isWebProduct(ent.productIdentifier), manageUrl: info.managementURL })
+  return true
+}
+
+/** Plans for the web paywall. Opens the app instead if they already paid and our server hasn't heard yet. */
+export async function getWebPlans(): Promise<WebPlan[]> {
+  const user = await webUser()
+  if (!user) return []
+  if (applyWeb(await webCustomer(user.id))) return []
+  return webPlans(user.id)
+}
+
+/** Returns true when the purchase went through, false if they closed the checkout. */
+export async function buyOnWeb(plan: WebPlan): Promise<boolean> {
+  const user = await webUser()
+  if (!user) throw new Error('Please sign in again, then choose your plan.')
+  const info = await webCheckout(user.id, plan, user.email)
+  if (!info) return false
+  if (!applyWeb(info)) throw new Error("Your payment went through, but your plan hasn't switched on yet. Tap \"I've subscribed, check again\" in a minute.")
+  return true
+}
+
+/** On the web the store's manage page has to be looked up before the button is tapped. */
+export async function loadManageUrl(): Promise<void> {
+  const user = await webUser()
+  if (!user || state.manageUrl) return
+  const info = await webCustomer(user.id).catch(() => null)
+  if (info?.managementURL) set({ manageUrl: info.managementURL })
+}
 
 /* ---------- Server (source of truth) ---------- */
 
@@ -116,21 +165,23 @@ export async function refreshPro(): Promise<ProState> {
   const sb = await getSupabase()
   const session = sb ? (await sb.auth.getSession()).data.session : null
   if (!sb || !session) {
-    set({ loading: false, signedIn: false, pro: false, source: undefined, expires: undefined })
+    set({ loading: false, signedIn: false, pro: false, source: undefined, expires: undefined, web: undefined, manageUrl: undefined })
     return state
   }
   let pro = false
   let source: ProState['source']
   let expires: string | null | undefined
-  const { data, error } = await sb.from('subscriptions').select('source, expires_at').eq('user_id', session.user.id).maybeSingle()
+  let web: boolean | undefined
+  const { data, error } = await sb.from('subscriptions').select('source, expires_at, product_id').eq('user_id', session.user.id).maybeSingle()
   if (error) {
     // Offline: keep what we knew last time.
-    const cached = await getKV<Pick<ProState, 'pro' | 'source' | 'expires'>>('proCache')
-    if (cached) ({ pro, source, expires } = cached)
+    const cached = await getKV<Pick<ProState, 'pro' | 'source' | 'expires' | 'web'>>('proCache')
+    if (cached) ({ pro, source, expires, web } = cached)
   } else if (data && (!data.expires_at || new Date(data.expires_at) > new Date())) {
     pro = true
     source = data.source === 'comp' ? 'comp' : 'store'
     expires = data.expires_at
+    web = isWebProduct(data.product_id)
   }
   if (!pro && rcUser) {
     // Just bought, and the store's webhook hasn't reached the server yet.
@@ -140,9 +191,17 @@ export async function refreshPro(): Promise<ProState> {
       pro = true
       source = 'store'
       expires = ent.expirationDate
+      web = isWebProduct(ent.productIdentifier)
+    }
+  } else if (!pro && state.pro && webBillingAvailable()) {
+    // Same on the web: they just paid by card.
+    const info = await webCustomer(session.user.id).catch(() => null)
+    if (info && applyWeb(info)) {
+      set({ loading: false, signedIn: true })
+      return state
     }
   }
-  set({ loading: false, signedIn: true, pro, source, expires })
+  set({ loading: false, signedIn: true, pro, source, expires, web })
   return state
 }
 

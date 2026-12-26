@@ -41,7 +41,7 @@ export function Overview({ r, go, onLink }: { r: Report; go: (t: Tab) => void; o
           now={k.revenue}
           before={p.revenue}
           spark={r.series.map((s) => s.revenue)}
-          sub={`${fmt.usd(k.proceeds)} after Google's fee`}
+          sub={`${fmt.usd(k.proceeds)} after store and card fees`}
           onClick={() => go('revenue')}
         />
         <Stat

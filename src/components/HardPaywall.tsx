@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Sparkles, Check, Crown, Dna, Lock, MessageCircle, Target, Unlock } from 'lucide-react'
 import type { PurchasesPackage } from '@revenuecat/purchases-capacitor'
-import { buy, getPackages, purchasesAvailable, refreshPro, restore } from '../lib/pro'
+import { buy, buyOnWeb, getPackages, getProState, getWebPlans, purchasesAvailable, refreshPro, restore } from '../lib/pro'
+import { webBillingAvailable, type WebPlan } from '../lib/webBilling'
 import { useGoals } from '../lib/hooks'
 import { getSupabase } from '../lib/sync'
 import { getOnboarding } from '../lib/plan'
@@ -61,6 +62,8 @@ interface Option {
   priceString: string
   trial: number | null
   pkg?: PurchasesPackage
+  /** Card checkout on the web */
+  web?: WebPlan
 }
 
 function fromPackage(p: PurchasesPackage): Option | null {
@@ -88,6 +91,7 @@ export function HardPaywall() {
   const [msg, setMsg] = useState<string>()
   const native = isNativeApp()
   const canBuy = purchasesAvailable()
+  const byCard = webBillingAvailable()
 
   const sub = useSubscriberState()
   const [survey, setSurvey] = useState(false)
@@ -101,6 +105,18 @@ export function HardPaywall() {
       const sorted = [...list].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === 'annual' ? -1 : 1))
       setOptions(sorted)
       setChosen(sorted[0]?.id)
+    }
+    if (byCard) {
+      getWebPlans().then(
+        (plans) => done(plans.length ? plans.map((p) => ({ ...p, pkg: undefined, web: p })) : fallbackOptions()),
+        (e: unknown) => {
+          const detail = storeErrorText(e)
+          setMsg(`Couldn't load the checkout. ${detail}`)
+          track('paywall_plans_error', { detail: detail.slice(0, 200) })
+          done(fallbackOptions())
+        },
+      )
+      return
     }
     if (!canBuy) return done(fallbackOptions())
     getPackages().then(
@@ -119,14 +135,14 @@ export function HardPaywall() {
         done(fallbackOptions())
       },
     )
-  }, [canBuy, loadTry])
+  }, [canBuy, byCard, loadTry])
 
   const annual = options?.find((o) => o.kind === 'annual')
   const monthly = options?.find((o) => o.kind === 'monthly')
   const save = annual && monthly && monthly.price > 0 ? Math.round((1 - annual.price / (monthly.price * 12)) * 100) : 0
   const pick = options?.find((o) => o.id === chosen)
   const trial = pick?.trial ?? null
-  const purchasable = canBuy && !!pick?.pkg
+  const purchasable = (canBuy && !!pick?.pkg) || !!pick?.web
 
   // Their own struggles first, so the paywall answers what they told us.
   const benefits = useMemo(() => {
@@ -241,8 +257,8 @@ export function HardPaywall() {
 
         <div className="tiny faint mt-16">
           {trial ? `Free for ${trial} days, then ` : ''}
-          {pick ? `${pick.priceString} a ${pick.kind === 'annual' ? 'year' : 'month'}, charged to your Google Play account${trial ? ' when the trial ends' : ''}. ` : ''}
-          Renews automatically unless you cancel at least 24 hours before the period ends. Cancel any time in Google Play → Subscriptions. Coach and AI answers are general information, not medical advice.
+          {pick ? `${pick.priceString} a ${pick.kind === 'annual' ? 'year' : 'month'}, charged to your ${byCard ? 'card' : 'Google Play account'}${trial ? ' when the trial ends' : ''}. ` : ''}
+          {byCard ? 'Renews automatically until you cancel. Cancel any time in Settings → Manage, or from the link in your receipt. Works on the web and in the Android app.' : 'Renews automatically unless you cancel at least 24 hours before the period ends. Cancel any time in Google Play → Subscriptions.'} Coach and AI answers are general information, not medical advice.
         </div>
         <div className="row wrap gap-8 mt-8 tiny">
           {canBuy && (
@@ -279,12 +295,28 @@ export function HardPaywall() {
       <div className="ob-foot col gap-8">
         {purchasable ? (
           <>
-            <button className="btn btn-accent btn-block ob-cta" disabled={busy || !pick} onClick={() => pick?.pkg && void run(() => purchase(pick), '')}>
+            <button className="btn btn-accent btn-block ob-cta" disabled={busy || !pick} onClick={() => pick && void run(() => purchase(pick), '')}>
               {busy ? <span className="spinner" /> : trial ? `Start my ${trial}-day free trial` : 'Subscribe'}
             </button>
             <div className="tiny faint center">{trial ? 'No charge today. Cancel any time.' : 'Cancel any time.'}</div>
+            {byCard && (
+              <div className="row wrap gap-16 tiny" style={{ justifyContent: 'center' }}>
+                <button className="link" disabled={busy} onClick={() => void run(checkAgain, `No active ${PRO_NAME} on this account yet.`)}>
+                  I've subscribed, check again
+                </button>
+                {/Android/i.test(navigator.userAgent) && (
+                  <a href={playUrl()} target="_blank" rel="noreferrer" onClick={() => track('play_redirect')}>
+                    Use Google Play instead
+                  </a>
+                )}
+              </div>
+            )}
           </>
-        ) : native && canBuy ? (
+        ) : byCard && !options ? (
+          <button className="btn btn-accent btn-block ob-cta" disabled aria-label="Loading plans">
+            <span className="spinner" />
+          </button>
+        ) : (native && canBuy) || byCard ? (
           <button className="btn btn-accent btn-block ob-cta" disabled={busy} onClick={() => { setMsg(undefined); setLoadTry((n) => n + 1) }}>
             Plans didn't load. Try again
           </button>
@@ -295,7 +327,7 @@ export function HardPaywall() {
             <a className="btn btn-accent btn-block ob-cta" href={playUrl()} target="_blank" rel="noreferrer" onClick={() => track('play_redirect')}>
               Start your free trial in the Android app
             </a>
-            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(async () => (await refreshPro()).pro, `No active ${PRO_NAME} on this account yet.`)}>
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(checkAgain, `No active ${PRO_NAME} on this account yet.`)}>
               I've subscribed, check again
             </button>
           </>
@@ -312,13 +344,20 @@ async function purchase(o: Option): Promise<boolean> {
   const plan = o.kind
   track('purchase_start', { plan })
   try {
-    const ok = await buy(o.pkg!)
+    const ok = o.web ? await buyOnWeb(o.web) : await buy(o.pkg!)
     track(ok ? 'purchase_success' : 'purchase_cancel', { plan })
     return ok
   } catch (e) {
     track('purchase_error', { plan, message: String((e as Error).message ?? e).slice(0, 100) })
     throw e
   }
+}
+
+/** Asks our server, then the card checkout, whether this account is Pro. */
+async function checkAgain(): Promise<boolean> {
+  if ((await refreshPro()).pro) return true
+  if (webBillingAvailable()) await getWebPlans()
+  return getProState().pro
 }
 
 /** The Play listing, carrying the link they came from so the install is credited to it. */
