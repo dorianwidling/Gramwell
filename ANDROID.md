@@ -34,6 +34,7 @@ Edit `brand.config.json` (`name`, `proName`, `tagline`), then `npm run android:s
    - Create an entitlement called exactly `pro`, attach both products, and put them in the default offering as Monthly and Annual packages.
    - Copy the **public Android API key** (`goog_…`) into GitHub as the repository variable `REVENUECAT_ANDROID_KEY`.
    - Copy a **secret API key** (v1) into GitHub secrets as `REVENUECAT_SECRET_KEY`.
+   - For card plans on the website, make a second secret key, version **V2**, with only Customer information → Subscriptions set to read and write, and save it as `REVENUECAT_V2_KEY`. It lets **Manage** open someone's billing page without an emailed login link.
    - Integrations → Webhooks: URL `https://<Gramwell's Supabase project ref>.supabase.co/functions/v1/revenuecat-webhook`. Make up a long random string for the Authorization header, and save the same string as the GitHub secret `REVENUECAT_WEBHOOK_AUTH`.
    - Re-run the **Deploy Supabase** workflow so the functions get the keys.
 6. **Support email:** put one in `brand.config.json` → `supportEmail`. It's shown on the privacy and account deletion pages, which Google Play requires.

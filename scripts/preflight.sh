@@ -173,7 +173,7 @@ fi
 # ---------- 6. Store and payments (needed for launch, not for testing) ----------
 section "Google Play and payments (needed before launch)"
 has REVENUECAT_ANDROID_KEY && pass "Variable REVENUECAT_ANDROID_KEY is set" || warn "Variable REVENUECAT_ANDROID_KEY is missing" "RevenueCat → API keys → public Android key (goog_…)"
-for s in REVENUECAT_SECRET_KEY REVENUECAT_WEBHOOK_AUTH ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+for s in REVENUECAT_SECRET_KEY REVENUECAT_V2_KEY REVENUECAT_WEBHOOK_AUTH ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
   has "$s" && pass "Secret $s is set" || warn "Secret $s is missing" "See ANDROID.md"
 done
 if has SUPABASE_URL; then

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Sheet } from './ui'
 import { getSupabase } from '../lib/sync'
 import { getKV, setKV } from '../lib/db'
-import { manageSubscriptionUrl, usePro } from '../lib/pro'
+import { openManage, usePro } from '../lib/pro'
 import { track } from '../lib/analytics'
 import { CANCEL_REASONS } from '../lib/cancelReasons'
 import { APP_NAME, DISPLAY_PRICES } from '../lib/brand'
@@ -69,27 +69,32 @@ export function CancelSurvey({ source, onClose }: { source: Source; onClose: () 
     setBusy(true)
     setMsg(undefined)
     try {
-      const sb = await getSupabase()
-      if (reason && sb) {
-        const { error } = await sb.from('cancellation_surveys').insert({
-          reason,
-          details: details.trim().slice(0, 1000) || null,
-          comeback: comeback.trim().slice(0, 1000) || null,
-          source,
-          cancelled: !kept,
-        })
-        if (error) throw error
-      }
-      track('cancel_survey_submit', { reason: reason ?? 'none', kept, source })
-      if (sub?.cancelled_at) await setKV(`cancelSurvey:${sub.cancelled_at}`, true)
-      if (reason && !kept) await setKV('cancelSurveyAnsweredAt', Date.now())
-      if (source === 'manage' && !kept) window.open(manageSubscriptionUrl(), '_blank', 'noopener')
+      // Never let a problem saving the answers stand between someone and cancelling.
+      if (source === 'manage' && !kept) await openManage(() => save(kept).catch((e) => console.error(e)))
+      else await save(kept)
       onClose()
     } catch (e) {
       setMsg((e as Error).message || 'Something went wrong. Please try again.')
     } finally {
       setBusy(false)
     }
+  }
+
+  async function save(kept: boolean) {
+    const sb = await getSupabase()
+    if (reason && sb) {
+      const { error } = await sb.from('cancellation_surveys').insert({
+        reason,
+        details: details.trim().slice(0, 1000) || null,
+        comeback: comeback.trim().slice(0, 1000) || null,
+        source,
+        cancelled: !kept,
+      })
+      if (error) throw error
+    }
+    track('cancel_survey_submit', { reason: reason ?? 'none', kept, source })
+    if (sub?.cancelled_at) await setKV(`cancelSurvey:${sub.cancelled_at}`, true)
+    if (reason && !kept) await setKV('cancelSurveyAnsweredAt', Date.now())
   }
 
   const title = source === 'manage' ? 'Before you go' : source === 'cancelled' ? 'Sorry to see you go' : 'What made you leave?'
