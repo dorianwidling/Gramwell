@@ -116,6 +116,31 @@ export async function restore(): Promise<boolean> {
 export const manageSubscriptionUrl = () =>
   state.manageUrl || (state.web ? `mailto:${brand.supportEmail}?subject=Manage%20my%20subscription` : `https://play.google.com/store/account/subscriptions?package=${brand.appId}`)
 
+/**
+ * Opens the place to cancel or change the plan. For card plans that's their billing page, already signed in; if our
+ * server can't get that link, RevenueCat's own page emails them one. Call it straight from a tap, before any await,
+ * or the browser blocks the new tab.
+ * `before` runs first (saving their answers) while the new tab waits.
+ */
+export async function openManage(before?: () => Promise<void>): Promise<void> {
+  const native = Capacitor.isNativePlatform()
+  // Card links take a moment to fetch, so the tab opens empty first. (The Android app has no tabs to block.)
+  const tab = native ? null : window.open('', '_blank')
+  if (tab) tab.opener = null
+  await before?.()
+  const url = (state.web ? await billingPage().catch(() => null) : null) ?? manageSubscriptionUrl()
+  if (tab) tab.location.replace(url)
+  else if (native) window.open(url, '_blank')
+  else window.location.href = url // in-app browsers and blockers that refuse new tabs
+}
+
+async function billingPage(): Promise<string | null> {
+  const sb = await getSupabase()
+  if (!sb) return null
+  const { data, error } = await sb.functions.invoke('account', { body: { action: 'billing' } })
+  return error ? null : ((data as { url?: string | null } | null)?.url ?? null)
+}
+
 /* ---------- Card checkout on the web ---------- */
 
 async function webUser(): Promise<{ id: string; email?: string } | null> {

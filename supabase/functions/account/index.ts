@@ -1,8 +1,11 @@
-// Deletes the signed-in person's account and everything tied to it (both app stores require this).
+// What signed-in people can do with their own account.
+// 'billing' gives a link to their card billing page.
+// 'delete' deletes the account and everything tied to it (both app stores require this).
 // Their logs, targets, weigh-ins, wearable links and usage go with it. Foods and recipes they
 // shared with a household stay with the household.
 import { admin, userFromRequest } from '../_shared/pro.ts'
 import { deleteContact } from '../_shared/contacts.ts'
+import { billingPageUrl } from '../_shared/billingPage.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -17,6 +20,13 @@ Deno.serve(async (req) => {
   const user = await userFromRequest(req)
   if (!user) return json({ error: 'Please sign in again.' }, 401)
   const { action } = (await req.json().catch(() => ({}))) as { action?: string }
+  if (action === 'billing') {
+    const url = await billingPageUrl(user.id, Deno.env.get('REVENUECAT_V2_KEY')).catch((e) => {
+      console.error('billing page:', (e as Error).message)
+      return null
+    })
+    return json({ url })
+  }
   if (action !== 'delete') return json({ error: 'Unknown action' }, 400)
 
   // Their email-list contact goes too (GoHighLevel). If that fails, still delete the account, and log it to clean up by hand.

@@ -9,7 +9,7 @@ import { macrosFromCalories } from '../lib/plan'
 import { Household } from '../components/Household'
 import { APP_NAME, PRO_NAME, SUPPORT_EMAIL, isNativeApp, publicOrigin } from '../lib/brand'
 import { webBillingAvailable } from '../lib/webBilling'
-import { hasAIConsent, loadManageUrl, manageSubscriptionUrl, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
+import { hasAIConsent, loadManageUrl, openManage, openPaywall, refreshPro, setAIConsent, usePro } from '../lib/pro'
 import { track } from '../lib/analytics'
 import { CancelSurvey, useSubscriberState } from '../components/CancelSurvey'
 import { FeedbackSheet } from '../components/FeedbackSheet'
@@ -417,9 +417,15 @@ function ManageButton() {
   // Already cancelled: just the store (to resubscribe or check the date).
   if (sub?.status === 'cancelled' || sub?.status === 'expired')
     return (
-      <a className="btn btn-soft btn-sm" href={manageSubscriptionUrl()} target="_blank" rel="noreferrer" onClick={() => track('manage_subscription')}>
+      <button
+        className="btn btn-soft btn-sm"
+        onClick={() => {
+          track('manage_subscription')
+          void openManage()
+        }}
+      >
         Manage
-      </a>
+      </button>
     )
   return (
     <>

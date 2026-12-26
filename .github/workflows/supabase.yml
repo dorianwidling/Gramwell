@@ -44,9 +44,10 @@ jobs:
         env:
           REVENUECAT_SECRET_KEY: ${{ secrets.REVENUECAT_SECRET_KEY }}
           REVENUECAT_WEBHOOK_AUTH: ${{ secrets.REVENUECAT_WEBHOOK_AUTH }}
+          REVENUECAT_V2_KEY: ${{ secrets.REVENUECAT_V2_KEY }}
         run: |
           if [ -n "$REVENUECAT_WEBHOOK_AUTH" ]; then
-            supabase secrets set --yes --project-ref "$PROJECT_REF" REVENUECAT_WEBHOOK_AUTH="$REVENUECAT_WEBHOOK_AUTH" ${REVENUECAT_SECRET_KEY:+REVENUECAT_SECRET_KEY="$REVENUECAT_SECRET_KEY"}
+            supabase secrets set --yes --project-ref "$PROJECT_REF" REVENUECAT_WEBHOOK_AUTH="$REVENUECAT_WEBHOOK_AUTH" ${REVENUECAT_SECRET_KEY:+REVENUECAT_SECRET_KEY="$REVENUECAT_SECRET_KEY"} ${REVENUECAT_V2_KEY:+REVENUECAT_V2_KEY="$REVENUECAT_V2_KEY"}
           else
             echo "No RevenueCat keys yet; skipping."
           fi
