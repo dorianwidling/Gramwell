@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FeedbackSheet } from '../components/FeedbackSheet'
-import { ArrowLeft, Check, Dumbbell, Flame, HeartPulse, Leaf, Sparkles, Trophy } from 'lucide-react'
-import { APP_NAME, PRIVACY_URL, SOCIAL_PROOF, publicOrigin } from '../lib/brand'
+import { ArrowLeft, Check, Dumbbell, Flame, HeartPulse, Leaf, Trophy } from 'lucide-react'
+import { APP_NAME, PRIVACY_URL, publicOrigin } from '../lib/brand'
 import { closeTheGap } from '../lib/plant'
 import { LIBRARY } from '../lib/veganRecipes'
 import { saveDiet, saveGoals } from '../lib/hooks'
 import { saveWeighIn } from '../lib/energy'
 import { todayISO, fmtG } from '../lib/nutrition'
 import { getSupabase, syncNow } from '../lib/sync'
-import { googleAvailable, signInWithGoogle } from '../lib/googleAuth'
+import { googleAvailable, inAppBrowser, signInWithGoogle } from '../lib/googleAuth'
 import { EMAIL_OPT_IN_SENDER, EMAIL_OPT_IN_TEXT, queueProfile } from '../lib/profile'
 import { getAttribution, track } from '../lib/analytics'
 import {
@@ -29,7 +29,7 @@ import {
 
 /*
  * Onboarding, in the order that builds commitment:
- * 1. a promise, 2. small easy choices about them, 3. the pain in their words, 4. what changes when it's fixed,
+ * 1. the first question right away, under a one-line promise (a welcome screen lost most visitors), 2. small easy choices about them, 3. the pain in their words, 4. what changes when it's fixed,
  * 5. the numbers we need (and, if no link told us, one tap on who sent them), 6. a visible "building your plan" moment, 7. their plan, with the gap closer working on it,
  * 8. save it to an account. The paywall comes right after, framed around the plan they just built.
  */
@@ -80,6 +80,8 @@ function sourceKnown() {
   return !!at.link || (!!at.utm_source && at.utm_source !== 'google-play')
 }
 
+// 'welcome' and 'goal' show the same screen: the goal question. 'goal' stays in the list so a half-finished quiz
+// saved by an older version resumes in the right place.
 const STEPS = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'source', 'building', 'plan', 'account'] as const
 type Step = (typeof STEPS)[number]
 
@@ -116,12 +118,12 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
     window.scrollTo({ top: 0 })
   }
   const next = (answers = a) => go(Math.min(STEPS.length - 1, i + 1), answers)
-  const back = () => go(Math.max(0, i - 1))
+  const back = () => go(i <= STEPS.indexOf('diet') ? 0 : i - 1)
   const progress = i === 0 ? 0 : Math.round((i / (STEPS.length - 1)) * 100)
 
   return (
     <div className="ob">
-      {step !== 'welcome' && step !== 'building' && (
+      {step !== 'welcome' && step !== 'goal' && step !== 'building' && (
         <div className="ob-top">
           <button className="icon-btn" onClick={back} aria-label="Back">
             <ArrowLeft size={20} />
@@ -131,13 +133,8 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
           </div>
         </div>
       )}
-      {step === 'welcome' && <Welcome onStart={() => next()} onSignIn={() => go(STEPS.indexOf('account'))} />}
-      {step === 'goal' && (
-        <Question title="What's your main goal?" sub="We'll set your protein target around it.">
-          {GOALS.map((g) => (
-            <Option key={g.id} icon={<g.icon size={20} />} title={g.title} sub={g.sub} on={a.goal === g.id} onClick={() => next(update({ goal: g.id }))} />
-          ))}
-        </Question>
+      {(step === 'welcome' || step === 'goal') && (
+        <FirstQuestion goal={a.goal} onPick={(goal) => go(STEPS.indexOf('diet'), update({ goal }))} onSignIn={() => go(STEPS.indexOf('account'))} />
       )}
       {step === 'diet' && (
         <Question
@@ -187,7 +184,7 @@ export function Onboarding({ onSignedIn }: { onSignedIn: () => void }) {
       {step === 'source' && <Source a={a} update={update} onNext={next} />}
       {step === 'building' && <Building onDone={() => next()} />}
       {step === 'plan' && <PlanReveal a={a} onNext={() => next()} />}
-      {step === 'account' && <SaveAccount a={a} onSignedIn={onSignedIn} onNew={() => go(1)} />}
+      {step === 'account' && <SaveAccount a={a} onSignedIn={onSignedIn} onNew={() => go(0)} />}
     </div>
   )
 }
@@ -228,19 +225,24 @@ function Option({ icon, title, sub, on, multi, onClick }: { icon?: ReactNode; ti
   )
 }
 
-function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
+/** The first thing anyone sees: what Gramwell does for them in one line, and a question they can answer with one tap. */
+function FirstQuestion({ goal, onPick, onSignIn }: { goal?: GoalKind; onPick: (g: GoalKind) => void; onSignIn: () => void }) {
   return (
     <>
-      <div className="ob-body ob-welcome">
-        <img src="/logo.svg" width={64} height={64} alt="" className="ob-logo" />
-        <h1 className="h1 ob-hero">Hit your protein on plants, every day.</h1>
-        <div className="muted mt-16">Answer a few questions and {APP_NAME} builds your protein plan, then shows you exactly what to eat to hit it.</div>
-        <div className="ob-proof mt-24">
-          <Sparkles size={16} /> {SOCIAL_PROOF}
+      <div className="ob-body">
+        <div className="ob-brand">
+          <img src="/logo.svg" width={30} height={30} alt="" /> {APP_NAME}
+        </div>
+        <h1 className="h1 ob-title mt-16">Hit your protein on plants, every day.</h1>
+        <div className="muted mt-8">Get your daily protein target and what to eat to reach it.</div>
+        <h2 className="ob-ask mt-24">What's your main goal?</h2>
+        <div className="col gap-8 mt-8">
+          {GOALS.map((g) => (
+            <Option key={g.id} icon={<g.icon size={20} />} title={g.title} sub={g.sub} on={goal === g.id} onClick={() => onPick(g.id)} />
+          ))}
         </div>
       </div>
-      <div className="ob-foot col gap-8">
-        <Continue onClick={onStart} label="Build my plan" />
+      <div className="ob-foot col">
         <button className="btn btn-ghost btn-sm" onClick={onSignIn}>
           I already have an account
         </button>
@@ -546,6 +548,11 @@ export function SaveAccount({ a, onSignedIn, onNew, title }: { a?: Answers; onSi
           />
           {msg && <div className="small" style={{ color: msg.startsWith('Check') ? 'var(--accent)' : 'var(--danger)' }}>{msg}</div>}
         </div>
+        {mode === 'in' && !!inAppBrowser() && (
+          <div className="small muted mt-16">
+            Signed up with Google? Google sign-in doesn't work inside {inAppBrowser()}. Open <b className="ink">gramwell.app/app</b> in Safari or Chrome instead.
+          </div>
+        )}
         {newAccount && (
           <label className="ob-optin mt-16">
             <input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />

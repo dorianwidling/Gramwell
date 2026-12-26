@@ -22,7 +22,7 @@ Gramwell is subscription-only: $49.99 a year (with a 7-day free trial) or $7.99 
 2. **Account**: the plan is saved to their account (goals, diet, first weigh-in).
 3. **Hard paywall** (`src/components/HardPaywall.tsx`): yearly first with per-week prices and the saving against monthly, a trial timeline, restore purchases, terms, privacy and sign out. Nothing else opens without an active trial or subscription. On the web it links to the Play Store and re-checks once they've subscribed.
 
-The gate lives in `src/App.tsx`. The paywall's fallback prices and the welcome screen's social proof line are in `brand.config.json` (`displayPrices`, `socialProof`). AI features are also checked on the server (`supabase/functions/_shared/pro.ts`, coach 10 questions a day); the rest of the gate is in the app.
+The gate lives in `src/App.tsx`. The paywall's fallback prices are in `brand.config.json` (`displayPrices`). AI features are also checked on the server (`supabase/functions/_shared/pro.ts`, coach 10 questions a day); the rest of the gate is in the app.
 
 ## Website
 

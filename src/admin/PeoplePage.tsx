@@ -73,7 +73,7 @@ export function PeoplePage({ r }: { r: Report }) {
         </button>
       </form>
       {msg && <div className="a-error-box">{msg}</div>}
-      {person && <PersonCard p={person} onClose={() => setPerson(undefined)} />}
+      {person && <PersonCard key={person.profile.email} p={person} onClose={() => setPerson(undefined)} />}
 
       <Card title="Newest accounts" sub={`${fmt.full(r.recent.length)} most recent in this period. Tap one for their story.`}>
         <div className="a-table-wrap">
@@ -103,6 +103,7 @@ export function PeoplePage({ r }: { r: Report }) {
                   <td>{x.goal ? (GOAL_LABEL[x.goal] ?? x.goal) : ''}</td>
                   <td>
                     <StatusPill s={x.status} />
+                    {x.internal && <span className="faint small"> · not counted</span>}
                   </td>
                   <td>{x.plan ?? ''}</td>
                   <td>{x.marketing_consent ? 'Yes' : <span className="faint">No</span>}</td>
@@ -124,6 +125,18 @@ export function PeoplePage({ r }: { r: Report }) {
 }
 
 function PersonCard({ p, onClose }: { p: Person; onClose: () => void }) {
+  const [internal, setInternal] = useState(p.profile.internal)
+  const [err, setErr] = useState<string>()
+  async function mark(v: boolean) {
+    setInternal(v)
+    setErr(undefined)
+    try {
+      await api.markInternal(p.profile.email, v)
+    } catch (e) {
+      setInternal(!v)
+      setErr((e as Error).message)
+    }
+  }
   const s = p.subscription
   const timeline = [
     ...p.events.map((e) => ({
@@ -183,6 +196,13 @@ function PersonCard({ p, onClose }: { p: Person; onClose: () => void }) {
           {p.profile.marketingConsent ? 'Opted in' : 'Not opted in'}
         </div>
       </div>
+      {internal !== undefined && (
+        <label className="a-check mt">
+          <input type="checkbox" checked={internal} onChange={(e) => void mark(e.target.checked)} />
+          <span>This is one of us. Leave this account and its devices out of the numbers (reload to see the change).</span>
+        </label>
+      )}
+      {err && <div className="a-error-box">{err}</div>}
       <div className="a-mini-title mt">Timeline</div>
       <ol className="a-timeline">
         {timeline.map((t, i) => (

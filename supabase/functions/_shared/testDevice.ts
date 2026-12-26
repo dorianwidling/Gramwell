@@ -12,6 +12,30 @@
 const TEST_UA = /GramwellTestLab|sdk_gphone|Android SDK built for|\bgeneric_(x86|arm)|\branchu\b|\bgoldfish\b|Emulator/i
 const TEST_EMAIL = /@example\.(com|org|net)$/i
 
+// Link-preview fetchers and crawlers that run the page's scripts, and automated browsers (our own screenshot runs).
+const BOT_UA = /HeadlessChrome|facebookexternalhit|meta-external|Googlebot|Google-InspectionTool|bingbot|Applebot|Bytespider|GPTBot|ClaudeBot|crawler|spider/i
+
+export function isBotRequest(req: Request): boolean {
+  return BOT_UA.test(req.headers.get('user-agent') ?? '')
+}
+
+/** The kind of device and in-app browser, the same words the short links use (record_link_click). */
+export function deviceOf(req: Request): { device: string; in_app: string | null } {
+  const ua = req.headers.get('user-agent') ?? ''
+  return {
+    device: /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : /windows|macintosh|x11|cros/i.test(ua) ? 'desktop' : 'other',
+    in_app: /instagram/i.test(ua)
+      ? 'instagram'
+      : /barcelona/i.test(ua)
+        ? 'threads'
+        : /fban|fbav|fb_iab/i.test(ua)
+          ? 'facebook'
+          : /musical_ly|bytedancewebview|tiktok/i.test(ua)
+            ? 'tiktok'
+            : null,
+  }
+}
+
 export function isTestRequest(req: Request): boolean {
   return TEST_UA.test(req.headers.get('user-agent') ?? '')
 }

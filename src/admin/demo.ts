@@ -100,9 +100,9 @@ export function demoReport(f: Filters): Report {
     }
   }
   const k = kp(1)
-  const steps = ['welcome', 'goal', 'diet', 'struggles', 'wins', 'body', 'activity', 'source', 'building', 'plan', 'account']
+  const steps = ['welcome', 'diet', 'struggles', 'wins', 'body', 'activity', 'source', 'building', 'plan', 'account']
   let n = k.visitors
-  const drop = [1, 0.74, 0.95, 0.96, 0.97, 0.86, 0.97, 0.99, 0.99, 0.98, 0.9]
+  const drop = [1, 0.7, 0.96, 0.97, 0.86, 0.97, 0.99, 0.99, 0.98, 0.9]
   const reasonsW = [0.27, 0.19, 0.08, 0.13, 0.07, 0.09, 0.04, 0.05, 0.02, 0.04, 0.02]
   const surveysN = Math.max(12, k.surveys)
   const details = [
@@ -123,7 +123,7 @@ export function demoReport(f: Filters): Report {
     funnel: [
       { id: 'click', label: 'Link clicks', n: k.uniqueClicks },
       { id: 'visit', label: 'Opened Gramwell', n: k.visitors },
-      { id: 'start', label: 'Started the quiz', n: k.onboardingStarted },
+      { id: 'start', label: 'Answered the first question', n: k.onboardingStarted },
       { id: 'plan', label: 'Saw their plan', n: Math.round(k.onboardingStarted * 0.71) },
       { id: 'signup', label: 'Created an account', n: k.signups },
       { id: 'paywall', label: 'Saw the paywall', n: k.paywallViews },
@@ -167,6 +167,21 @@ export function demoReport(f: Filters): Report {
         mrr: Math.round(k.mrr * l.w * 100) / 100,
       }
     }),
+    devices: (
+      [
+        ['ios', 'instagram', 0.42],
+        ['android', 'instagram', 0.12],
+        ['ios', null, 0.09],
+        ['desktop', null, 0.05],
+        ['android-app', null, 0.32],
+      ] as [string, string | null, number][]
+    ).map(([d, inApp, w]) => {
+      const opened = Math.round(k.visitors * w)
+      const started = Math.round(opened * 0.7)
+      const signups = Math.round(started * 0.5)
+      return { k: d, inApp, opened, started, plan: Math.round(started * 0.71), signups, paywall: signups, tapped: Math.round(signups * (d === 'android-app' ? 0.45 : 0.18)) }
+    }),
+    ignored: { clicks: Math.round(k.clicks * 0.3), accounts: 4 },
     direct: { visitors: Math.round(k.visitors * 0.09), signups: Math.round(k.signups * 0.07) },
     clickDevices: [
       { k: 'ios', n: Math.round(k.clicks * 0.55) },
@@ -417,6 +432,7 @@ export function demoPerson(email: string): Person {
       diet: 'Vegan',
       struggles: ['I never know if I ate enough protein', 'High-protein meals blow my calories'],
       wins: ['Visible muscle'],
+      internal: false,
       marketingConsent: true,
       status: 'subscriber',
     },

@@ -99,6 +99,19 @@ export interface RecentRow {
   status: string
   plan: string | null
   marketing_consent: boolean
+  /** one of our own accounts, left out of every number */
+  internal?: boolean
+}
+export interface DeviceRow {
+  /** 'ios', 'android', 'desktop', 'other', or 'android-app' for the installed app */
+  k: string
+  inApp: string | null
+  opened: number
+  started: number
+  plan: number
+  signups: number
+  paywall: number
+  tapped: number
 }
 export interface SourceRow {
   /** 'link' (a short link), 'answer' (the quiz's "Who sent you?"), 'utm' (campaign tags) or 'unknown' */
@@ -168,6 +181,9 @@ export interface Report {
   cancelTiming: KN[]
   surveyList: SurveyRow[]
   recent: RecentRow[]
+  /** Missing until the Dec 26 migration is applied. Only has visits from after it. */
+  devices?: DeviceRow[]
+  ignored?: { clicks: number; accounts: number }
   /** null until the source and AI-cost migration is applied */
   sources: Sources | null
   ai: AiCosts | null
@@ -197,6 +213,7 @@ export interface Person {
     wins: string[] | null
     marketingConsent: boolean
     status: string
+    internal?: boolean
   }
   subscription: { status: string; product_id: string | null; period_months: number | null; price_usd: number | null; trial_started_at: string | null; first_paid_at: string | null; cancelled_at: string | null; expires_at: string | null } | null
   billing: { at: string; type: string; product: string | null; period: string | null; price: number | null; reason: string | null; environment: string | null }[]
@@ -259,6 +276,7 @@ export const api = {
   report: (f: Filters) => (DEMO ? Promise.resolve(demoReport(f)) : call<Report>({ action: 'report', ...range(f), link: f.link || null, platform: f.platform || null, sandbox: f.sandbox })),
   link: (slug: string, f: Filters) => (DEMO ? Promise.resolve(demoLink(slug, f)) : call<LinkDetail>({ action: 'link', slug, ...range(f) })),
   person: (email: string) => (DEMO ? Promise.resolve(demoPerson(email)) : call<Person | null>({ action: 'person', email })),
+  markInternal: (email: string, internal: boolean) => (DEMO ? Promise.resolve({ ok: true as const }) : call<{ ok: true }>({ action: 'mark-internal', email, internal })),
   saveLink: (l: { slug: string; destination: string; label?: string; channel?: string; campaign?: string; archived?: boolean; create?: boolean }) =>
     DEMO ? Promise.resolve({ ok: true, slug: l.slug }) : call<{ ok: true; slug: string }>({ action: 'save-link', ...l }),
   feedback: (q: { status?: FeedbackStatus | ''; kind?: 'bug' | 'feature' | '' }) =>
