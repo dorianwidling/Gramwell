@@ -35,8 +35,8 @@ To switch the API off, change the `STATS_API_KEYS` secret to `off` and run Deplo
 `gramwell.app/go/reel-tofu`, and store that link name with the video. Then use `links[].link` / `daily[].link` to join.
 
 **Credit:** a click counts for the link that was clicked. Everything after (visit, sign-up, trial, payment, cancel)
-counts on the day it happened, for the person's *first* link. Google Play test purchases and Google's test robots are
-always left out.
+counts on the day it happened, for the person's *first* link. Google Play test purchases, Google's test robots,
+your own accounts (see the People tab) and clicks by link-preview bots are always left out.
 
 **Example response:**
 

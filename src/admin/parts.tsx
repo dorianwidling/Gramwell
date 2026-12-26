@@ -110,7 +110,8 @@ export function StatusPill({ s }: { s: string }) {
 export const GOAL_LABEL: Record<string, string> = { muscle: 'Build muscle', lose: 'Lose fat', sport: 'Perform better', health: 'Eat healthier' }
 export const ACTIVITY_LABEL: Record<string, string> = { desk: 'Mostly sitting', light: 'Lightly active', active: 'Active', athlete: 'Very active' }
 export const STEP_LABEL: Record<string, string> = {
-  welcome: 'Welcome',
+  // Welcome and goal are one screen since Dec 26, 2026.
+  welcome: 'First screen (goal)',
   goal: 'Goal',
   diet: 'Diet',
   struggles: 'Struggles',

@@ -7,7 +7,22 @@ import { SocialLogin } from '@capgo/capacitor-social-login'
 import { GOOGLE_WEB_CLIENT_ID, isNativeApp } from './brand'
 import { getSupabase } from './sync'
 
-export const googleAvailable = () => !!GOOGLE_WEB_CLIENT_ID
+/**
+ * The app whose built-in browser this page is open in (Instagram, Facebook, TikTok...), or null in a normal browser.
+ * Google refuses to sign people in inside those ("Error 403: disallowed_useragent"), so the button is left out there.
+ */
+export function inAppBrowser(ua = navigator.userAgent): string | null {
+  if (isNativeApp()) return null
+  if (/instagram/i.test(ua)) return 'Instagram'
+  if (/barcelona/i.test(ua)) return 'Threads'
+  if (/fban|fbav|fb_iab/i.test(ua)) return 'Facebook'
+  if (/musical_ly|bytedancewebview|tiktok/i.test(ua)) return 'TikTok'
+  if (/snapchat/i.test(ua)) return 'Snapchat'
+  if (/linkedinapp/i.test(ua)) return 'LinkedIn'
+  return null
+}
+
+export const googleAvailable = () => !!GOOGLE_WEB_CLIENT_ID && !inAppBrowser()
 
 let initialized = false
 

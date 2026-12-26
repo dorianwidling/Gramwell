@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { AnswerRow, Report, SourceRow, Sources } from './api'
+import type { AnswerRow, DeviceRow, Report, SourceRow, Sources } from './api'
 import { Bars, Funnel, Split, fmt, ratio } from './charts'
-import { ACTIVITY_LABEL, Card, GOAL_LABEL, HEARD_FROM_LABEL, PageHead, Pills, STEP_LABEL, Stat } from './parts'
+import { ACTIVITY_LABEL, APP_LABEL, Card, DEVICE_LABEL, GOAL_LABEL, HEARD_FROM_LABEL, PageHead, Pills, STEP_LABEL, Stat } from './parts'
 
 type AnswerKey = 'goal' | 'diet' | 'struggles' | 'wins' | 'activity'
 const ANSWER_TABS: { id: AnswerKey; label: string }[] = [
@@ -28,6 +28,7 @@ export function FunnelPage({ r }: { r: Report }) {
           <div className="a-note">
             Without a short link (typed in, shared, store search): {fmt.full(r.direct.visitors)} visitors and {fmt.full(r.direct.signups)} sign-ups. Trials and
             payments come from Google Play, so they're counted per account.
+            {r.ignored && ` Left out: ${fmt.full(r.ignored.accounts)} of our own accounts and ${fmt.full(r.ignored.clicks)} link taps by preview bots.`}
           </div>
         </Card>
         <Card title="Onboarding quiz" sub="People who saw each screen, and how many dropped there">
@@ -54,6 +55,8 @@ export function FunnelPage({ r }: { r: Report }) {
           )}
         </Card>
       </div>
+
+      <DeviceCard rows={r.devices ?? []} />
 
       <Card title="Paywall" sub="What people do once they reach the paywall">
         <div className="a-stats compact">
@@ -123,6 +126,49 @@ export function FunnelPage({ r }: { r: Report }) {
         </Card>
       </div>
     </>
+  )
+}
+
+/** The funnel per kind of device: iPhones can't buy yet, and Google sign-in doesn't work inside Instagram, so they behave differently. */
+function DeviceCard({ rows }: { rows: DeviceRow[] }) {
+  const name = (x: DeviceRow) => (x.k === 'android-app' ? 'Android app' : `${DEVICE_LABEL[x.k] ?? x.k}${x.inApp ? ` in ${APP_LABEL[x.inApp] ?? x.inApp}` : ' browser'}`)
+  return (
+    <Card title="Funnel by device" sub="People who got to each step. Recorded from December 26, 2026, so earlier visits aren't here.">
+      {rows.length ? (
+        <div className="a-table-wrap">
+          <table className="a-table">
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th className="r">Opened</th>
+                <th className="r">Answered first</th>
+                <th className="r">Saw plan</th>
+                <th className="r">Account</th>
+                <th className="r">Paywall</th>
+                <th className="r">Tapped to buy</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={`${x.k}-${x.inApp}`}>
+                  <td>{name(x)}</td>
+                  <td className="r num">{fmt.full(x.opened)}</td>
+                  <td className="r num">
+                    {fmt.full(x.started)} <span className="faint small">{fmt.pct(ratio(x.started, x.opened), 0)}</span>
+                  </td>
+                  <td className="r num">{fmt.full(x.plan)}</td>
+                  <td className="r num">{fmt.full(x.signups)}</td>
+                  <td className="r num">{fmt.full(x.paywall)}</td>
+                  <td className="r num">{fmt.full(x.tapped)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty">No visits with a device recorded in this period yet.</div>
+      )}
+    </Card>
   )
 }
 

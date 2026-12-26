@@ -70,6 +70,13 @@ Deno.serve(async (req) => {
     case 'person':
       if (typeof b.email !== 'string' || !b.email.includes('@')) return json({ error: 'Enter an email address.' }, 400)
       return rpc('analytics_person', { p_email: b.email })
+    case 'mark-internal': {
+      // "One of us": leaves the account, and every device it signed in on, out of the numbers (or counts it again).
+      if (typeof b.email !== 'string' || !b.email.includes('@') || typeof b.internal !== 'boolean') return json({ error: 'Which account?' }, 400)
+      const { data, error } = await admin.from('contact_profiles').update({ internal: b.internal }).eq('email', b.email.trim()).select('user_id')
+      if (error) return json({ error: error.message }, 500)
+      return data.length ? json({ ok: true }) : json({ error: 'No account with that email.' }, 404)
+    }
     case 'save-link': {
       const slug = String(b.slug ?? '').trim().toLowerCase()
       const destination = String(b.destination ?? '').trim()

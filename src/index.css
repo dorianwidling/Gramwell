@@ -330,11 +330,9 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .ob-foot { position: sticky; bottom: 0; padding: 12px 0 calc(16px + var(--safe-bottom)); background: var(--bg); box-shadow: 0 -14px 14px -2px var(--bg); }
 .ob-cta { height: 54px; font-size: 16px; }
 .ob-title { font-size: 30px; }
-.ob-welcome { justify-content: center; }
-.ob-logo { border-radius: 16px; box-shadow: 0 0 0 1px var(--line), var(--shadow); margin-bottom: 24px; }
-.ob-hero { font-size: 40px; line-height: 1.05; }
-.ob-proof { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--ink-2); background: var(--accent-soft); padding: 12px 14px; border-radius: var(--radius-sm); }
-.ob-proof svg { color: var(--accent); flex: none; margin-top: 2px; }
+.ob-brand { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.ob-brand img { border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
+.ob-ask { font-size: 17px; font-weight: 650; }
 .ob-option { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 15px 16px; border-radius: var(--radius-sm); background: var(--surface); border: 1.5px solid var(--line); transition: border-color 0.15s, transform 0.08s; }
 .ob-option:active { transform: scale(0.985); }
 .ob-option[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
